@@ -1,0 +1,44 @@
+services:
+  apache:
+    image: httpd:2.4
+    container_name: bitarec_front
+    ports:
+      - "80:80"
+    volumes:
+      - ./frontend:/usr/local/apache2/htdocs/
+
+  backend:
+    image: node:24-alpine
+    container_name: bitarec_backend
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+    command: sh -c "npm install && npm start"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+
+  db:
+    image: mariadb:11.4
+    container_name: bitarec_db
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: bitaroot
+      MYSQL_DATABASE: bitarec_db
+      MYSQL_USER: pescador
+      MYSQL_PASSWORD: pescapassword
+    volumes:
+      - ./volums/mysql:/var/lib/mysql
+      - ./init-db:/docker-entrypoint-initdb.d
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: bitarec_pma
+    ports:
+      - "8083:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      - db

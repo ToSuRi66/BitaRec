@@ -1,0 +1,8 @@
+{
+  "name": "bitarec-backend",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node -e \"console.log('Backend esperando código...'); setInterval(() => {}, 1000);\""
+  },
+  "dependencies": {}
+}
