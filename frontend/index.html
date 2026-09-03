@@ -1,10 +1,241 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitaRec - Bitácora de Pesca</title>
+    <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
+<header>
+    <h1>⚓ BitaRec</h1>
+    <p class="subtitulo">Registro Rápido de Capturas</p>
+</header>
 
+<main>
+    <nav class="tabs">
+        <button class="tab-btn active" onclick="mostrarSeccion('captura')">🎣 Captura</button>
+        <button class="tab-btn" onclick="mostrarSeccion('punto')">📍 Nuevo Punto</button>
+    </nav>
+
+    <section id="sec-captura" class="seccion">
+        <form id="form-tirada">
+            <!-- Selector de marca fija -->
+            <label for="punto-id">Nº Punto Sonda:</label>
+            <select id="punto-id" name="punto_id" required>
+                <option value="">-- Selecciona punto de la sonda --</option>
+                <!-- Se cargarán dinámicamente desde la BD -->
+                <option value="1">Punto 001</option>
+                <option value="2">Punto 002</option>
+                <option value="14">Punto 014</option>
+            </select>
+
+            <!-- Deriva y corrida del barco -->
+            <div class="fila-doble">
+                <div>
+                    <label for="rumbo-grados">Rumbo (°):</label>
+                    <input
+                            type="number"
+                            id="rumbo-grados"
+                            name="rumbo_grados"
+                            placeholder="Ej: 180"
+                            min="0"
+                            max="360"
+                            inputmode="numeric"
+                    >
+                </div>
+                <div>
+                    <label for="velocidad-nudos">Velocidad (nudos):</label>
+                    <input
+                            type="number"
+                            step="0.1"
+                            id="velocidad-nudos"
+                            name="velocidad_nudos"
+                            placeholder="Ej: 1.2"
+                            min="0"
+                            inputmode="decimal"
+                    >
+                </div>
+            </div>
+
+            <!-- Catálogo de Cebos (extensible) -->
+            <label for="cebo-id">Cebo utilizado:</label>
+            <select id="cebo-id" name="cebo_id" required>
+                <option value="">-- Selecciona cebo o mezcla --</option>
+                <option value="1">Gamba</option>
+                <option value="2">Calamar</option>
+                <option value="3">Gamba / Calamar</option>
+                <option value="4">Sardina</option>
+                <option value="5">Coreano</option>
+                <option value="6">Vinilo</option>
+                <option value="__nuevo__">➕ Añadir nuevo cebo...</option>
+            </select>
+
+            <div id="nuevo-cebo-box" class="oculta campo-extensible">
+                <input
+                        type="text"
+                        id="nuevo-cebo-input"
+                        placeholder="Nombre del nuevo cebo o mezcla"
+                >
+            </div>
+
+            <!-- Condiciones Meteo estructuradas -->
+            <div class="fila-doble">
+                <div>
+                    <label for="viento-dir">Dirección Viento:</label>
+                    <input
+                            type="text"
+                            id="viento-dir"
+                            name="viento_dir"
+                            placeholder="Ej: NE, Levante"
+                    >
+                </div>
+                <div>
+                    <label for="viento-nudos">Viento (nudos):</label>
+                    <input
+                            type="number"
+                            step="0.1"
+                            id="viento-nudos"
+                            name="viento_nudos"
+                            placeholder="Ej: 8.5"
+                            inputmode="decimal"
+                    >
+                </div>
+            </div>
+
+            <div class="fila-doble">
+                <div>
+                    <label for="mar-estado">Estado de la Mar:</label>
+                    <select id="mar-estado" name="mar_estado">
+                        <option value="">-- Selecciona --</option>
+                        <option value="Calma">Calma</option>
+                        <option value="Rizada">Rizada</option>
+                        <option value="Marejadilla">Marejadilla</option>
+                        <option value="Marejada">Marejada</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="marea-estado">Marea:</label>
+                    <select id="marea-estado" name="marea_estado">
+                        <option value="">-- Selecciona --</option>
+                        <option value="Llenante">Llenante</option>
+                        <option value="Vaciante">Vaciante</option>
+                        <option value="Parada">Parada</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="separador-seccion"></div>
+
+            <!-- Registro cualitativo de especies -->
+            <label for="especie-id">Pez / Especie sacada:</label>
+            <select id="especie-id" name="especie_id">
+                <option value="">-- Selecciona especie --</option>
+                <option value="1">Serrano</option>
+                <option value="2">Araña</option>
+                <option value="3">Doncella</option>
+                <option value="4">Sargo</option>
+                <option value="5">Pajel</option>
+                <option value="6">Dorada</option>
+                <option value="__nuevo__">➕ Añadir nueva especie...</option>
+            </select>
+
+            <div id="nueva-especie-box" class="oculta campo-extensible">
+                <input
+                        type="text"
+                        id="nueva-especie-input"
+                        placeholder="Nombre de la nueva especie"
+                >
+            </div>
+
+            <!-- Selectores cualitativos: Actividad y Talla -->
+            <div class="fila-doble grupo-cualitativo">
+                <div>
+                    <label for="actividad">Actividad / Picada:</label>
+                    <select id="actividad" name="actividad">
+                        <option value="Normal">Normal</option>
+                        <option value="Poco">Poco</option>
+                        <option value="Mucho">Mucho</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="talla">Talla predominante:</label>
+                    <select id="talla" name="talla">
+                        <option value="Mediano">Mediano</option>
+                        <option value="Pequeño">Pequeño</option>
+                        <option value="Grande">Grande</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Notas y cierre -->
+            <label for="notas">Notas rápidas:</label>
+            <textarea id="notas" name="notas" rows="2" placeholder="Corrientes, aparejo, sensaciones..."></textarea>
+
+            <button type="submit" class="btn-primario">💾 Guardar Tirada</button>
+        </form>
+    </section>
+
+    <section id="sec-punto" class="seccion oculta">
+        <form id="form-punto">
+            <div class="fila-doble">
+                <div>
+                    <label for="nuevo-numero-sonda">Nº de Sonda:</label>
+                    <input
+                            type="number"
+                            id="nuevo-numero-sonda"
+                            name="numero_sonda"
+                            placeholder="Ej: 15"
+                            min="1"
+                            inputmode="numeric"
+                            required
+                    >
+                </div>
+                <div>
+                    <label for="nuevo-profundidad">Profundidad (m):</label>
+                    <input
+                            type="number"
+                            step="0.5"
+                            id="nuevo-profundidad"
+                            name="profundidad_m"
+                            placeholder="Ej: 32.5"
+                            inputmode="decimal"
+                    >
+                </div>
+            </div>
+
+            <div class="fila-doble">
+                <div>
+                    <label for="nuevo-latitud">Latitud:</label>
+                    <input
+                            type="number"
+                            step="any"
+                            id="nuevo-latitud"
+                            name="latitud"
+                            placeholder="43.3700000"
+                            inputmode="decimal"
+                            required
+                    >
+                </div>
+                <div>
+                    <label for="nuevo-longitud">Longitud:</label>
+                    <input
+                            type="number"
+                            step="any"
+                            id="nuevo-longitud"
+                            name="longitud"
+                            placeholder="-8.4000000"
+                            inputmode="decimal"
+                            required
+                    >
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primario">📍 Guardar Marca de Sonda</button>
+        </form>
+    </section>
+</main>
+
+<script src="JS/app.js"></script>
 </body>
 </html>
