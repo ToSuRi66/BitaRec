@@ -189,3 +189,26 @@ input:focus, select:focus, textarea:focus {
 .grupo-cualitativo {
     margin-top: 10px;
 }
+
+/* Cuadrícula de 3 columnas para los selectores táctiles en móvil */
+.fila-triple {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+/* Alineación táctil para el checkbox de cebo natural */
+.checkbox-etiqueta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.checkbox-etiqueta input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}

@@ -20,16 +20,17 @@
 
     <section id="sec-captura" class="seccion">
         <form id="form-tirada">
-            <!-- Selector de marca fija -->
+            <!-- Selector Punto Sonda -->
             <label for="punto-id">Nº Punto Sonda:</label>
             <select id="punto-id" name="punto_id" required>
                 <option value="">-- Selecciona punto de la sonda --</option>
-                <!-- Se cargarán dinámicamente desde la BD -->
+                <!-- Carga automatica desde BBDD -->
                 <option value="1">Punto 001</option>
                 <option value="2">Punto 002</option>
                 <option value="14">Punto 014</option>
             </select>
 
+            <!--Hem de especificar a UI-->
             <!-- Deriva y corrida del barco -->
             <div class="fila-doble">
                 <div>
@@ -71,14 +72,20 @@
                 <option value="__nuevo__">➕ Añadir nuevo cebo...</option>
             </select>
 
+            <!-- Desplegable para nuevo cebo con indicador natural/artificial -->
             <div id="nuevo-cebo-box" class="oculta campo-extensible">
                 <input
                         type="text"
                         id="nuevo-cebo-input"
                         placeholder="Nombre del nuevo cebo o mezcla"
                 >
+                <label class="checkbox-etiqueta">
+                    <input type="checkbox" id="nuevo-cebo-natural" name="es_natural" checked>
+                    <span>¿Es cebo natural?</span>
+                </label>
             </div>
 
+            <!--Aclarir UI-->
             <!-- Condiciones Meteo estructuradas -->
             <div class="fila-doble">
                 <div>
@@ -148,10 +155,10 @@
                 >
             </div>
 
-            <!-- Selectores cualitativos: Actividad y Talla -->
-            <div class="fila-doble grupo-cualitativo">
+            <!-- Selectores cualitativos: Actividad, Talla y Altura en la columna de agua -->
+            <div class="fila-triple grupo-cualitativo">
                 <div>
-                    <label for="actividad">Actividad / Picada:</label>
+                    <label for="actividad">Actividad:</label>
                     <select id="actividad" name="actividad">
                         <option value="Normal">Normal</option>
                         <option value="Poco">Poco</option>
@@ -159,11 +166,18 @@
                     </select>
                 </div>
                 <div>
-                    <label for="talla">Talla predominante:</label>
+                    <label for="talla">Talla:</label>
                     <select id="talla" name="talla">
                         <option value="Mediano">Mediano</option>
                         <option value="Pequeño">Pequeño</option>
                         <option value="Grande">Grande</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="altura-fondo">Columna:</label>
+                    <select id="altura-fondo" name="altura_fondo">
+                        <option value="Fondo">Fondo (a ras)</option>
+                        <option value="Medio fondo">Medio fondo (1-2 m)</option>
                     </select>
                 </div>
             </div>
