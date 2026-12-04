@@ -6,7 +6,7 @@ services:
     container_name: bitarec_front
     restart: unless-stopped
     ports:
-      - "${APP_BIND_IP:-0.0.0.0}:${APP_PORT:-8080}:80"
+      - "${APP_BIND_IP:-0.0.0.0}:${APP_PORT:-2222}:80"
     volumes:
       - ./frontend:/usr/local/apache2/htdocs/
     networks:
@@ -30,7 +30,7 @@ services:
       - /app/node_modules
     command: sh -c "npm install && npm start"
     ports:
-      - "${APP_BIND_IP:-0.0.0.0}:${BACKEND_PORT:-3080}:3000"
+      - "${APP_BIND_IP:-0.0.0.0}:${BACKEND_PORT:-2223}:3000"
     depends_on:
       db:
         condition: service_healthy
@@ -43,7 +43,7 @@ services:
     restart: unless-stopped
     ports:
       # Només escolta en local per seguretat (port configurable per evitar conflictes)
-      - "127.0.0.1:${DB_PORT:-3307}:3306"
+      - "127.0.0.1:${DB_PORT:-2226}:3306"
     environment:
       TZ: Europe/Madrid
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
@@ -68,7 +68,7 @@ services:
     restart: unless-stopped
     ports:
       # Només escolta en local per seguretat
-      - "127.0.0.1:${PMA_PORT:-8083}:80"
+      - "127.0.0.1:${PMA_PORT:-2224}:80"
     environment:
       PMA_HOST: db
     depends_on:

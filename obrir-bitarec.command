@@ -22,7 +22,7 @@ else
 fi
 
 APP_PORT="$(grep -E '^APP_PORT=' .env | tail -n 1 | cut -d '=' -f2- | tr -d '\r" ' || true)"
-APP_PORT="${APP_PORT:-8080}"
+APP_PORT="${APP_PORT:-2222}"
 if [ "$APP_PORT" = "80" ]; then
     APP_URL="http://localhost"
 else

@@ -22,7 +22,7 @@ if not exist ".env" (
     echo Configuracio .env trobada.
 )
 
-set "APP_PORT=8080"
+set "APP_PORT=2222"
 for /f "usebackq tokens=1,* delims==" %%a in (".env") do (
     if /i "%%a"=="APP_PORT" (
         set "APP_PORT=%%b"

@@ -17,14 +17,14 @@ L'script farà automàticament:
 1. Crearà el fitxer `.env` a partir de `.env.example` si encara no existeix.
 2. Farà `git pull` (si ets a la branca `main`) per descarregar novetats.
 3. Executa `docker compose up -d` per aixecar els contenidors i inicialitzar MariaDB.
-4. Obrirà el navegador a **http://localhost:8080** (o al port configurat a `APP_PORT`).
+4. Obrirà el navegador a **http://localhost:2222** (o al port configurat a `APP_PORT`).
 
 ### Opció manual (des de la terminal / homelab)
 ```bash
 cp .env.example .env
 docker compose up -d
 ```
-Després obre **http://localhost:8080** (o `http://<IP-DEL-SERVIDOR>:8080` des del mòbil dins la mateixa xarxa).
+Després obre **http://localhost:2222** (o `http://<IP-DEL-SERVIDOR>:2222` des del mòbil dins la mateixa xarxa).
 
 ## Serveis i ports per defecte
 
@@ -32,10 +32,10 @@ Tots els ports són configurables dins `.env` i eviten xocar amb ports habituals
 
 | Servei | Adreça per defecte | Variable `.env` | Descripció |
 |---|---|---|---|
-| **Frontend (Apache)** | `http://localhost:8080` | `APP_PORT` | Interfície mòbil de BitaRec |
-| **Backend (Node 24)** | `http://localhost:3080` | `BACKEND_PORT` | API REST (en desenvolupament) |
-| **phpMyAdmin** | `http://localhost:8083` | `PMA_PORT` | Gestió visual de MariaDB (només local) |
-| **MariaDB 11.4** | `127.0.0.1:3307` | `DB_PORT` | Base de dades `bitarec_db` (només local) |
+| **Frontend (Apache)** | `http://localhost:2222` | `APP_PORT` | Interfície mòbil de BitaRec |
+| **Backend (Node 24)** | `http://localhost:2223` | `BACKEND_PORT` | API REST (en desenvolupament) |
+| **phpMyAdmin** | `http://localhost:2224` | `PMA_PORT` | Gestió visual de MariaDB (només local) |
+| **MariaDB 11.4** | `127.0.0.1:2226` | `DB_PORT` | Base de dades `bitarec_db` (només local) |
 
 ## Preparat per a Homelab (coexistència amb altres projectes)
 
