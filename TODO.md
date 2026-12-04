@@ -12,7 +12,7 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 - [x] **Alta ràpida de nous cebos i espècies (`__nuevo__`):** creació automàtica a MariaDB (`POST /api/cebos` amb `es_natural`, `POST /api/especies`) i actualització immediata dels desplegables en guardar la tirada.
 - [x] **Múltiples espècies per tirada:** es poden afegir i treure múltiples espècies (cadascuna amb activitat, talla i columna d'aigua) dins d'una mateixa parada abans de guardar, aprofitant `tirada_especies`.
 - [x] **Pestanya d'Historial de tirades:** tercera pestanya a `index.html` amb targetes d'estil nàutic per consultar tirades recents, filtrar per punt/espècie i eliminar registres *(edició inline opcional per a una segona iteració)*.
-- [ ] **Validació completa amb Docker i primera publicació a `main`:** provar l'arrencada des de zero amb `obrir-bitarec.bat` / `.command` i fusionar `dev` → `main` quan el flux complet funcioni.
+- [x] **Validació completa amb Docker i primera publicació a `main`:** validada re-arrencada neta amb Docker, migracions automàtiques, bateria CRUD completa i flux real d'extrem a extrem al navegador mòbil; primera versió estable publicada a `main`.
 
 ## Prioritat alta (més valor a bord / dia a dia)
 
