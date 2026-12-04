@@ -15,7 +15,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 - [ ] **Gestió completa de punts de sonda:** poder editar una marca existent (profunditat/coordenades) i afegir `nombre` opcional (ex. *Pedra del Far*) i `tipo_fondo` (`Roca`, `Sorra`, `Posidònia`, `Mixt`, `Fang`) mitjançant migració automàtica a `migrate.js`.
 
 ### Captures i meteorologia
-- [ ] **Entrada ultra ràpida a la barca:** botó «Mateixes condicions» / memòria de jornada per recordar l'últim punt, esquer i meteo d'una mateixa sortida sense tornar-ho a escriure.
+- [x] **Entrada ultra ràpida a la barca:** botó «Mateixes condicions» (memòria de jornada a `localStorage`) que recorda l'últim punt, esquer, deriva, vent, mar i marea i els reomple amb un sol toc.
 - [ ] **Meteo marina automàtica:** botó a *Captura* per omplir vent, direcció i estat de la mar segons les coordenades del punt seleccionat (Open-Meteo Marine API), mantenint sempre l'edició manual.
 
 ---

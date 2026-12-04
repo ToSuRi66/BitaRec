@@ -1,4 +1,5 @@
 const API_BASE = '/api';
+const STORAGE_ULTIMES_CONDICIONS = 'bitarec_ultimes_condicions';
 
 const PILL_DEFAULTS = {
     actividad: 'Normal',
@@ -828,6 +829,105 @@ function configurarFormulariPunt() {
     });
 }
 
+function llegirUltimesCondicions() {
+    try {
+        const raw = window.localStorage.getItem(STORAGE_ULTIMES_CONDICIONS);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function guardarUltimesCondicions(payload, tirada) {
+    try {
+        const snapshot = {
+            saved_at: new Date().toISOString(),
+            punto_id: payload.punto_id,
+            numero_sonda: tirada.numero_sonda,
+            cebo_id: payload.cebo_id,
+            cebo_nombre: tirada.cebo_nombre,
+            rumbo_grados: payload.rumbo_grados,
+            velocidad_nudos: payload.velocidad_nudos,
+            viento_dir: payload.viento_dir,
+            viento_nudos: payload.viento_nudos,
+            mar_estado: payload.mar_estado,
+            marea_estado: payload.marea_estado,
+        };
+        window.localStorage.setItem(STORAGE_ULTIMES_CONDICIONS, JSON.stringify(snapshot));
+    } catch {
+        // Ignorem silenciosament si localStorage no està disponible
+    }
+    actualitzarBarraUltimesCondicions();
+}
+
+function actualitzarBarraUltimesCondicions() {
+    const barra = document.getElementById('barra-ultimes-condicions');
+    const resum = document.getElementById('resum-ultimes-condicions');
+    if (!barra || !resum) return;
+
+    const cond = llegirUltimesCondicions();
+    if (!cond) {
+        barra.classList.add('hidden');
+        return;
+    }
+
+    const parts = [];
+    if (cond.numero_sonda !== undefined && cond.numero_sonda !== null) {
+        parts.push(`Punt ${String(cond.numero_sonda).padStart(3, '0')}`);
+    }
+    if (cond.cebo_nombre) parts.push(cond.cebo_nombre);
+    if (cond.viento_dir) parts.push(`Vent ${cond.viento_dir}`);
+    if (cond.marea_estado) parts.push(cond.marea_estado);
+
+    resum.textContent = parts.join(' · ') || 'Condicions anteriors guardades';
+    barra.classList.remove('hidden');
+}
+
+function aplicarUltimesCondicions() {
+    const cond = llegirUltimesCondicions();
+    if (!cond) {
+        mostrarToast('Encara no hi ha condicions anteriors guardades.', 'info');
+        return;
+    }
+
+    const setSelectIfExists = (id, value) => {
+        const el = document.getElementById(id);
+        if (!el || value === null || value === undefined) return;
+        const strVal = String(value);
+        if (Array.from(el.options).some((opt) => opt.value === strVal)) {
+            el.value = strVal;
+        }
+    };
+
+    const setInputValue = (id, value) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = value !== null && value !== undefined ? String(value) : '';
+    };
+
+    amagarCampsExtensibles();
+    setSelectIfExists('punto-id', cond.punto_id);
+    setSelectIfExists('cebo-id', cond.cebo_id);
+    setInputValue('rumbo-grados', cond.rumbo_grados);
+    setInputValue('velocidad-nudos', cond.velocidad_nudos);
+    setInputValue('viento-dir', cond.viento_dir);
+    setInputValue('viento-nudos', cond.viento_nudos);
+    setSelectIfExists('mar-estado', cond.mar_estado);
+    setSelectIfExists('marea-estado', cond.marea_estado);
+
+    // Sincronitzar el ressaltat de la rosa dels vents
+    document.getElementById('viento-dir')?.dispatchEvent(new Event('input'));
+
+    mostrarToast('Condicions anteriors carregades. Només falta la captura!', 'info');
+}
+
+function configurarUltimesCondicions() {
+    document.getElementById('btn-mateixes-condicions')?.addEventListener('click', aplicarUltimesCondicions);
+    actualitzarBarraUltimesCondicions();
+}
+
 function configurarFormulariTirada() {
     const form = document.getElementById('form-tirada');
     const btn = document.getElementById('btn-guardar-tirada');
@@ -891,6 +991,8 @@ function configurarFormulariTirada() {
                 body: JSON.stringify(payload),
             });
 
+            guardarUltimesCondicions(payload, tirada);
+
             form.reset();
             especiesTirada = [];
             renderitzarEspeciesTirada();
@@ -918,5 +1020,6 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarCampoExtensible('especie-id', 'nueva-especie-box', 'nueva-especie-input');
     configurarFormulariPunt();
     configurarFormulariTirada();
+    configurarUltimesCondicions();
     carregarCatalegs();
 });

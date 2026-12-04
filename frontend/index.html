@@ -93,9 +93,24 @@
         <!-- SECCIÓ 1: REGISTRE DE CAPTURA / TIRADA                  -->
         <!-- ======================================================= -->
         <section id="sec-captura" class="seccion">
-            <div class="mb-6">
+            <div class="mb-5">
                 <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Nova entrada a la bitàcora</p>
                 <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Registrar una tirada</h1>
+            </div>
+
+            <!-- Barra ràpida: repetir condicions de l'última tirada -->
+            <div id="barra-ultimes-condicions" class="hidden mb-5 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-mar-50/80 border border-mar-200/80">
+                <div class="min-w-0">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-mar-700">Última jornada</p>
+                    <p id="resum-ultimes-condicions" class="text-xs text-abis-700 truncate tabular-nums"></p>
+                </div>
+                <button type="button" id="btn-mateixes-condicions" class="btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="23 4 23 10 17 10"/>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                    </svg>
+                    <span>Mateixes condicions</span>
+                </button>
             </div>
 
             <form id="form-tirada" class="space-y-5">
