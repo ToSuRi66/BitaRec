@@ -6,6 +6,26 @@ const PILL_DEFAULTS = {
     'altura-fondo': 'Fondo',
 };
 
+const LABELS_ACTIVITAT = {
+    Poco: 'Poc',
+    Normal: 'Normal',
+    Mucho: 'Molt',
+};
+
+const LABELS_TALLA = {
+    'Pequeño': 'Petit',
+    Mediano: 'Mitjà',
+    Grande: 'Gran',
+};
+
+const LABELS_COLUMNA = {
+    Fondo: 'Fons',
+    'Medio fondo': 'Mig fons',
+};
+
+let especiesTirada = [];
+let catalegEspecies = [];
+
 function escapeHtml(text) {
     const str = String(text ?? '');
     const map = {
@@ -16,6 +36,19 @@ function escapeHtml(text) {
         "'": '&#39;',
     };
     return str.replace(/[&<>"']/g, (char) => map[char]);
+}
+
+function formatDataHora(isoString) {
+    if (!isoString) return '';
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return String(isoString);
+    return d.toLocaleString('ca-ES', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 }
 
 function mostrarToast(missatge, tipus = 'ok') {
@@ -76,6 +109,10 @@ function mostrarSeccion(seccion) {
     document.querySelectorAll('.nav-pill[data-seccion]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.seccion === seccion);
     });
+
+    if (seccion === 'historial') {
+        carregarHistorial();
+    }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -140,13 +177,7 @@ function configurarGrupsPills() {
     });
 }
 
-function reiniciarControlsTactils() {
-    // Reiniciar rosa dels vents
-    document.querySelectorAll('#rosa-vents [data-vent]').forEach((chip) => {
-        chip.classList.remove('active');
-    });
-
-    // Reiniciar grups qualitatius als valors per defecte
+function reiniciarPillsQualitatius() {
     Object.entries(PILL_DEFAULTS).forEach(([id, defaultVal]) => {
         const hiddenInput = document.getElementById(id);
         const group = document.querySelector(`[data-pill-group="${id}"]`);
@@ -157,6 +188,13 @@ function reiniciarControlsTactils() {
             });
         }
     });
+}
+
+function reiniciarControlsTactils() {
+    document.querySelectorAll('#rosa-vents [data-vent]').forEach((chip) => {
+        chip.classList.remove('active');
+    });
+    reiniciarPillsQualitatius();
 }
 
 function configurarCampoExtensible(selectId, boxId, inputId) {
@@ -178,6 +216,16 @@ function configurarCampoExtensible(selectId, boxId, inputId) {
     });
 }
 
+function amagarCampNovaEspecie() {
+    const espBox = document.getElementById('nueva-especie-box');
+    const espInput = document.getElementById('nueva-especie-input');
+    if (espBox) espBox.classList.add('hidden');
+    if (espInput) {
+        espInput.required = false;
+        espInput.value = '';
+    }
+}
+
 function amagarCampsExtensibles() {
     const ceboBox = document.getElementById('nuevo-cebo-box');
     const ceboInput = document.getElementById('nuevo-cebo-input');
@@ -189,15 +237,143 @@ function amagarCampsExtensibles() {
     }
     if (ceboNatural) ceboNatural.checked = true;
 
-    const espBox = document.getElementById('nueva-especie-box');
-    const espInput = document.getElementById('nueva-especie-input');
-    if (espBox) espBox.classList.add('hidden');
-    if (espInput) {
-        espInput.required = false;
-        espInput.value = '';
-    }
+    amagarCampNovaEspecie();
 }
 
+// =======================================================
+// MÚLTIPLES ESPÈCIES PER TIRADA
+// =======================================================
+function renderitzarEspeciesTirada() {
+    const container = document.getElementById('llista-especies-tirada');
+    if (!container) return;
+
+    if (especiesTirada.length === 0) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        return;
+    }
+
+    container.classList.remove('hidden');
+    container.innerHTML = especiesTirada
+        .map((item) => {
+            const act = LABELS_ACTIVITAT[item.actividad] || item.actividad;
+            const tal = LABELS_TALLA[item.talla] || item.talla;
+            const col = LABELS_COLUMNA[item.altura_fondo] || item.altura_fondo;
+
+            return `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-mar-50/80 border border-mar-200/80 text-sm">
+                    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span class="font-semibold text-mar-700">${escapeHtml(item.especie_nombre)}</span>
+                        <span class="text-xs text-abis-500">· ${escapeHtml(act)} · ${escapeHtml(tal)} · ${escapeHtml(col)}</span>
+                    </div>
+                    <button type="button"
+                            class="text-abis-400 hover:text-boia-700 p-1 rounded-lg transition-colors cursor-pointer shrink-0"
+                            title="Treure espècie"
+                            aria-label="Treure ${escapeHtml(item.especie_nombre)}"
+                            data-treure-especie="${escapeHtml(item.especie_id)}">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            `;
+        })
+        .join('');
+
+    container.querySelectorAll('[data-treure-especie]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.treureEspecie);
+            especiesTirada = especiesTirada.filter((e) => e.especie_id !== id);
+            renderitzarEspeciesTirada();
+        });
+    });
+}
+
+async function resoldreEspecieSeleccionada() {
+    const select = document.getElementById('especie-id');
+    if (!select || !select.value) return null;
+
+    let especieId = select.value;
+    let especieNombre = '';
+
+    if (especieId === '__nuevo__') {
+        const nomEspecie = String(document.getElementById('nueva-especie-input')?.value || '').trim();
+        if (!nomEspecie) {
+            throw new Error('Indica el nom de la nova espècie abans de continuar.');
+        }
+
+        const novaEspecie = await apiFetch('/especies', {
+            method: 'POST',
+            body: JSON.stringify({ nombre: nomEspecie }),
+        });
+        especieId = String(novaEspecie.id);
+        especieNombre = novaEspecie.nombre;
+        await carregarEspecies();
+        amagarCampNovaEspecie();
+    } else {
+        const found = catalegEspecies.find((e) => String(e.id) === String(especieId));
+        especieNombre = found ? found.nombre : select.options[select.selectedIndex]?.textContent || '';
+    }
+
+    return {
+        especie_id: Number(especieId),
+        especie_nombre: especieNombre,
+        actividad: document.getElementById('actividad')?.value || 'Normal',
+        talla: document.getElementById('talla')?.value || 'Mediano',
+        altura_fondo: document.getElementById('altura-fondo')?.value || 'Fondo',
+    };
+}
+
+function afegirOActualitzarEspecieLlista(entry) {
+    const idx = especiesTirada.findIndex((e) => e.especie_id === entry.especie_id);
+    if (idx >= 0) {
+        especiesTirada[idx] = entry;
+        return 'updated';
+    }
+    especiesTirada.push(entry);
+    return 'added';
+}
+
+function configurarAfegirEspecie() {
+    const btn = document.getElementById('btn-afegir-especie');
+    const select = document.getElementById('especie-id');
+    if (!btn || !select) return;
+
+    btn.addEventListener('click', async () => {
+        if (!select.value) {
+            mostrarToast('Selecciona primer una espècie per afegir-la.', 'info');
+            select.focus();
+            return;
+        }
+
+        btn.disabled = true;
+        try {
+            const entry = await resoldreEspecieSeleccionada();
+            if (!entry) return;
+
+            const action = afegirOActualitzarEspecieLlista(entry);
+            renderitzarEspeciesTirada();
+            select.value = '';
+            reiniciarPillsQualitatius();
+
+            mostrarToast(
+                action === 'updated'
+                    ? `${entry.especie_nombre} actualitzada a la tirada.`
+                    : `${entry.especie_nombre} afegida a la tirada.`,
+                'info'
+            );
+        } catch (error) {
+            mostrarToast(error.message, 'error');
+        } finally {
+            btn.disabled = false;
+        }
+    });
+}
+
+// =======================================================
+// CATÀLEGS I LLISTA DE PUNTS
+// =======================================================
 function renderitzarLlistaPunts(punts) {
     const llista = document.getElementById('llista-punts');
     const comptador = document.getElementById('comptador-punts');
@@ -280,6 +456,30 @@ function renderitzarLlistaPunts(punts) {
     });
 }
 
+function omplirSelectFiltre(selectId, items, placeholderText, labelFn) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+
+    const previ = select.value;
+    select.innerHTML = '';
+
+    const def = document.createElement('option');
+    def.value = '';
+    def.textContent = placeholderText;
+    select.appendChild(def);
+
+    items.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = String(item.id);
+        opt.textContent = labelFn(item);
+        select.appendChild(opt);
+    });
+
+    if (previ && items.some((i) => String(i.id) === String(previ))) {
+        select.value = String(previ);
+    }
+}
+
 async function carregarPunts(selectedId = null) {
     const select = document.getElementById('punto-id');
     const btnAnarNouPunt = document.getElementById('btn-anar-nou-punt');
@@ -289,13 +489,18 @@ async function carregarPunts(selectedId = null) {
     const punts = await apiFetch('/puntos');
 
     renderitzarLlistaPunts(punts);
+    omplirSelectFiltre('filtre-punt', punts, 'Tots els punts', (p) => {
+        const num = String(p.numero_sonda).padStart(3, '0');
+        const prof = p.profundidad_m !== null ? ` (${p.profundidad_m} m)` : '';
+        return `Punt ${num}${prof}`;
+    });
 
     select.innerHTML = '';
 
     if (punts.length === 0) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.textContent = '-- Encara no hi ha punts (crea\'n un a «Punts») --';
+        opt.textContent = 'Cap punt creat encara';
         select.appendChild(opt);
         if (btnAnarNouPunt) btnAnarNouPunt.classList.remove('hidden');
         return;
@@ -305,7 +510,7 @@ async function carregarPunts(selectedId = null) {
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = '-- Selecciona punt de la sonda --';
+    placeholder.textContent = 'Selecciona un punt...';
     select.appendChild(placeholder);
 
     punts.forEach((p) => {
@@ -333,7 +538,7 @@ async function carregarEsquers(selectedId = null) {
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = '-- Selecciona esquer o mescla --';
+    placeholder.textContent = 'Selecciona esquer...';
     select.appendChild(placeholder);
 
     cebos.forEach((c) => {
@@ -359,12 +564,15 @@ async function carregarEspecies(selectedId = null) {
 
     const previ = selectedId ?? select.value;
     const especies = await apiFetch('/especies');
+    catalegEspecies = especies;
+
+    omplirSelectFiltre('filtre-especie', especies, 'Totes les espècies', (e) => e.nombre);
 
     select.innerHTML = '';
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
-    placeholder.textContent = '-- Sense captura / Selecciona espècie --';
+    placeholder.textContent = 'Sense captura / Triar espècie...';
     select.appendChild(placeholder);
 
     especies.forEach((e) => {
@@ -382,6 +590,185 @@ async function carregarEspecies(selectedId = null) {
     if (previ && especies.some((e) => String(e.id) === String(previ))) {
         select.value = String(previ);
     }
+}
+
+// =======================================================
+// HISTORIAL DE TIRADES
+// =======================================================
+function renderitzarHistorial(tirades, teFiltres) {
+    const llista = document.getElementById('llista-tirades');
+    const comptador = document.getElementById('comptador-tirades');
+    if (comptador) {
+        comptador.textContent = tirades.length === 1 ? '1 tirada' : `${tirades.length} tirades`;
+    }
+    if (!llista) return;
+
+    if (tirades.length === 0) {
+        llista.innerHTML = teFiltres
+            ? '<div class="card-nautica text-center py-8"><p class="text-sm text-abis-500">Cap tirada coincideix amb els filtres seleccionats.</p></div>'
+            : `<div class="card-nautica text-center py-8 space-y-3">
+                    <p class="font-serif text-lg text-abis-700">Encara no hi ha cap tirada registrada.</p>
+                    <p class="text-xs text-abis-400">Quan registris la primera captura apareixerà aquí com a entrada del quadern.</p>
+                    <button type="button" id="btn-primera-tirada" class="btn-secundario">Registrar la primera tirada</button>
+               </div>`;
+
+        document.getElementById('btn-primera-tirada')?.addEventListener('click', () => {
+            mostrarSeccion('captura');
+        });
+        return;
+    }
+
+    llista.innerHTML = tirades
+        .map((t) => {
+            const num = String(t.numero_sonda).padStart(3, '0');
+            const prof = t.profundidad_m !== null ? ` · ${t.profundidad_m} m` : '';
+            const dataText = formatDataHora(t.fecha_hora);
+
+            const metaChips = [];
+            const ceboBadgeClass = t.cebo_es_natural
+                ? 'bg-posidonia-50 border-posidonia-200 text-posidonia-700'
+                : 'bg-carta-200/80 border-carta-300 text-abis-700';
+            metaChips.push(
+                `<span class="px-2.5 py-1 rounded-lg border text-xs font-medium ${ceboBadgeClass}">Esquer: ${escapeHtml(t.cebo_nombre)}</span>`
+            );
+
+            if (t.rumbo_grados !== null || t.velocidad_nudos !== null) {
+                const parts = [];
+                if (t.rumbo_grados !== null) parts.push(`${t.rumbo_grados}°`);
+                if (t.velocidad_nudos !== null) parts.push(`${t.velocidad_nudos} nus`);
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700 tabular-nums">Deriva: ${escapeHtml(parts.join(' · '))}</span>`
+                );
+            }
+
+            if (t.viento_dir || t.viento_nudos !== null) {
+                const parts = [];
+                if (t.viento_dir) parts.push(t.viento_dir);
+                if (t.viento_nudos !== null) parts.push(`${t.viento_nudos} nus`);
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700 tabular-nums">Vent: ${escapeHtml(parts.join(' · '))}</span>`
+                );
+            }
+
+            if (t.mar_estado) {
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700">Mar: ${escapeHtml(t.mar_estado)}</span>`
+                );
+            }
+
+            if (t.marea_estado) {
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700">Marea: ${escapeHtml(t.marea_estado)}</span>`
+                );
+            }
+
+            const especiesHtml =
+                t.especies && t.especies.length > 0
+                    ? t.especies
+                          .map((e) => {
+                              const act = LABELS_ACTIVITAT[e.actividad] || e.actividad;
+                              const tal = LABELS_TALLA[e.talla] || e.talla;
+                              const col = LABELS_COLUMNA[e.altura_fondo] || e.altura_fondo;
+                              return `
+                                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-mar-50 border border-mar-200/90 text-xs">
+                                      <strong class="text-mar-700 font-semibold">${escapeHtml(e.especie_nombre)}</strong>
+                                      <span class="text-abis-500">${escapeHtml(act)} · ${escapeHtml(tal)} · ${escapeHtml(col)}</span>
+                                  </span>
+                              `;
+                          })
+                          .join('')
+                    : '<span class="text-xs text-abis-400 italic">Sense captura registrada</span>';
+
+            const notasHtml = t.notas
+                ? `<p class="text-sm text-abis-700 bg-carta-100/90 border border-carta-200 rounded-xl px-3.5 py-2.5 leading-relaxed">${escapeHtml(t.notas)}</p>`
+                : '';
+
+            return `
+                <article class="card-nautica space-y-3">
+                    <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-carta-200">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <span class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums">
+                                Punt ${escapeHtml(num)}${escapeHtml(prof)}
+                            </span>
+                            <span class="text-xs text-abis-400 tabular-nums">${escapeHtml(dataText)}</span>
+                        </div>
+                        <button type="button"
+                                class="inline-flex items-center justify-center p-1.5 rounded-xl border border-carta-300 bg-carta-50 text-abis-400 hover:text-boia-700 hover:bg-boia-50 hover:border-boia-200 transition-colors cursor-pointer shrink-0"
+                                title="Eliminar tirada"
+                                aria-label="Eliminar tirada del Punt ${escapeHtml(num)}"
+                                data-eliminar-tirada="${escapeHtml(t.id)}"
+                                data-eliminar-punt-num="${escapeHtml(num)}">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5">${metaChips.join('')}</div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">${especiesHtml}</div>
+
+                    ${notasHtml}
+                </article>
+            `;
+        })
+        .join('');
+
+    llista.querySelectorAll('[data-eliminar-tirada]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.eliminarTirada;
+            const num = btn.dataset.eliminarPuntNum;
+            if (!window.confirm(`Vols eliminar aquesta tirada del Punt ${num}?`)) return;
+
+            btn.disabled = true;
+            try {
+                await apiFetch(`/tiradas/${id}`, { method: 'DELETE' });
+                await carregarHistorial();
+                mostrarToast('Tirada eliminada de l\'historial.', 'ok');
+            } catch (error) {
+                mostrarToast(error.message, 'error');
+                btn.disabled = false;
+            }
+        });
+    });
+}
+
+async function carregarHistorial() {
+    const filtrePunt = document.getElementById('filtre-punt')?.value || '';
+    const filtreEspecie = document.getElementById('filtre-especie')?.value || '';
+    const btnNetejar = document.getElementById('btn-netejar-filtres');
+
+    const teFiltres = Boolean(filtrePunt || filtreEspecie);
+    if (btnNetejar) btnNetejar.classList.toggle('hidden', !teFiltres);
+
+    const params = new URLSearchParams();
+    if (filtrePunt) params.set('punto_id', filtrePunt);
+    if (filtreEspecie) params.set('especie_id', filtreEspecie);
+
+    const qs = params.toString();
+
+    try {
+        const tirades = await apiFetch(`/tiradas${qs ? `?${qs}` : ''}`);
+        renderitzarHistorial(tirades, teFiltres);
+    } catch (error) {
+        mostrarToast(`No s'ha pogut carregar l'historial: ${error.message}`, 'error');
+    }
+}
+
+function configurarFiltresHistorial() {
+    const filtrePunt = document.getElementById('filtre-punt');
+    const filtreEspecie = document.getElementById('filtre-especie');
+    const btnNetejar = document.getElementById('btn-netejar-filtres');
+
+    filtrePunt?.addEventListener('change', carregarHistorial);
+    filtreEspecie?.addEventListener('change', carregarHistorial);
+
+    btnNetejar?.addEventListener('click', () => {
+        if (filtrePunt) filtrePunt.value = '';
+        if (filtreEspecie) filtreEspecie.value = '';
+        carregarHistorial();
+    });
 }
 
 async function carregarCatalegs() {
@@ -453,7 +840,6 @@ function configurarFormulariTirada() {
 
         const formData = new FormData(form);
         let ceboId = formData.get('cebo_id');
-        let especieId = formData.get('especie_id');
 
         setButtonLoading(btn, true, 'Guardant tirada...', textOriginal);
 
@@ -474,30 +860,18 @@ function configurarFormulariTirada() {
                 await carregarEsquers(ceboId);
             }
 
-            // Alta ràpida de nova espècie
-            if (especieId === '__nuevo__') {
-                const nomEspecie = String(document.getElementById('nueva-especie-input')?.value || '').trim();
-                if (!nomEspecie) {
-                    throw new Error('Indica el nom de la nova espècie abans de guardar.');
-                }
-
-                const novaEspecie = await apiFetch('/especies', {
-                    method: 'POST',
-                    body: JSON.stringify({ nombre: nomEspecie }),
-                });
-                especieId = String(novaEspecie.id);
-                await carregarEspecies(especieId);
+            // Combinar la llista d'espècies afegides + l'espècie seleccionada actualment (si n'hi ha)
+            const actual = await resoldreEspecieSeleccionada();
+            if (actual) {
+                afegirOActualitzarEspecieLlista(actual);
             }
 
-            const especies = [];
-            if (especieId) {
-                especies.push({
-                    especie_id: Number(especieId),
-                    actividad: formData.get('actividad') || 'Normal',
-                    talla: formData.get('talla') || 'Mediano',
-                    altura_fondo: formData.get('altura_fondo') || 'Fondo',
-                });
-            }
+            const especies = especiesTirada.map((item) => ({
+                especie_id: item.especie_id,
+                actividad: item.actividad,
+                talla: item.talla,
+                altura_fondo: item.altura_fondo,
+            }));
 
             const payload = {
                 punto_id: Number(formData.get('punto_id')),
@@ -518,9 +892,11 @@ function configurarFormulariTirada() {
             });
 
             form.reset();
+            especiesTirada = [];
+            renderitzarEspeciesTirada();
             amagarCampsExtensibles();
             reiniciarControlsTactils();
-            await carregarCatalegs();
+            await Promise.all([carregarCatalegs(), carregarHistorial()]);
 
             const numPunt = String(tirada.numero_sonda).padStart(3, '0');
             mostrarToast(`Tirada registrada al Punt ${numPunt}.`, 'ok');
@@ -536,6 +912,8 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarNavegacio();
     configurarRosaVents();
     configurarGrupsPills();
+    configurarAfegirEspecie();
+    configurarFiltresHistorial();
     configurarCampoExtensible('cebo-id', 'nuevo-cebo-box', 'nuevo-cebo-input');
     configurarCampoExtensible('especie-id', 'nueva-especie-box', 'nueva-especie-input');
     configurarFormulariPunt();

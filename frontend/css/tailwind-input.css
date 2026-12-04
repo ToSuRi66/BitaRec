@@ -28,7 +28,7 @@ body {
 
 @layer components {
     .nav-pill {
-        @apply inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-abis-500 hover:text-abis-900 hover:bg-carta-200/70 transition-colors cursor-pointer;
+        @apply inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-abis-500 hover:text-abis-900 hover:bg-carta-200/70 transition-colors cursor-pointer whitespace-nowrap;
     }
 
     .nav-pill.active {
@@ -48,7 +48,11 @@ body {
     }
 
     .input-campo {
-        @apply w-full px-3.5 py-2.5 text-sm sm:text-base bg-carta-100 border border-carta-300 rounded-xl text-abis-900 placeholder:text-abis-400 focus:outline-none focus:ring-2 focus:ring-mar-600/25 focus:border-mar-600 transition-colors;
+        @apply w-full min-w-0 max-w-full px-3 sm:px-3.5 py-2.5 text-sm sm:text-base bg-carta-100 border border-carta-300 rounded-xl text-abis-900 placeholder:text-abis-400 focus:outline-none focus:ring-2 focus:ring-mar-600/25 focus:border-mar-600 transition-colors;
+    }
+
+    select.input-campo {
+        @apply truncate;
     }
 
     .chip-opcio {

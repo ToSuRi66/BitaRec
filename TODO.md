@@ -10,8 +10,8 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 - [x] **Un sol port (`2222`) per a frontend i `/api`:** unificat en el contenidor `bitarec_app` (Node/Express serveix `frontend/` i `/api/*` pel mateix port `2222`, eliminant Apache i `BACKEND_PORT`).
 - [x] **Connectar el frontend amb la BD (`frontend/js/app.js`):** desplegables de punts de sonda, esquers i espècies carregats dinàmicament des de l'API (`/api/*`), enviament de formularis reals i avisos visuals d'èxit/error sense `alert()`.
 - [x] **Alta ràpida de nous cebos i espècies (`__nuevo__`):** creació automàtica a MariaDB (`POST /api/cebos` amb `es_natural`, `POST /api/especies`) i actualització immediata dels desplegables en guardar la tirada.
-- [ ] **Múltiples espècies per tirada:** permetre afegir i treure més d'una espècie (amb la seva activitat, talla i columna d'aigua) dins d'una mateixa parada, aprofitant la relació `tirada_especies`.
-- [ ] **Pestanya d'Historial de tirades:** afegir la tercera pestanya a `index.html` amb targetes de captura en Tailwind CSS per consultar, editar o eliminar registres recents.
+- [x] **Múltiples espècies per tirada:** es poden afegir i treure múltiples espècies (cadascuna amb activitat, talla i columna d'aigua) dins d'una mateixa parada abans de guardar, aprofitant `tirada_especies`.
+- [x] **Pestanya d'Historial de tirades:** tercera pestanya a `index.html` amb targetes d'estil nàutic per consultar tirades recents, filtrar per punt/espècie i eliminar registres *(edició inline opcional per a una segona iteració)*.
 - [ ] **Validació completa amb Docker i primera publicació a `main`:** provar l'arrencada des de zero amb `obrir-bitarec.bat` / `.command` i fusionar `dev` → `main` quan el flux complet funcioni.
 
 ## Prioritat alta (més valor a bord / dia a dia)
@@ -21,7 +21,7 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 - [ ] **Polir la UI de Deriva i Meteo:** afegir si convé `peso_total_kg` al formulari *(fet: selector ràpid tàctil de rosa dels vents `N`, `NE`, `E`, `SE`, `S`, `SO`, `O`, `NO`, `Calma` i botons segmentats per Activitat/Talla/Columna)*.
 - [ ] **Captura automàtica de GPS a «Nuevo Punto»:** botó per omplir latitud i longitud automàticament amb `navigator.geolocation` des del mòbil (requereix HTTPS via Tailscale).
 - [ ] **Meteo marina automàtica (`.clima-box`):** botó per obtenir vent, direcció i estat de la mar segons coordenades (ex. Open-Meteo Marine API) mantenint sempre l'edició manual.
-- [ ] **Filtres i cerca a l'historial:** filtrar tirades per punt de sonda, espècie, cebo, direcció de vent/deriva o data per trobar ràpidament què funciona millor a cada marca.
+- [ ] **Filtres i cerca avançada a l'historial:** ampliar els filtres bàsics *(ja fets: punt de sonda i espècie)* amb cerca per esquer, direcció de vent/deriva o rang de dates.
 - [ ] **Gestió de punts de sonda:** llista per consultar, editar profunditat/coordenades i afegir un nom o descripció opcional a cada número de sonda.
 
 ## Millores de funcionalitat (bitàcora més completa)
