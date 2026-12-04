@@ -41,7 +41,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 - [ ] **Exportació CSV i restauració des de la UI:** afegir descàrrega en CSV i pujada/restauració de còpies JSON des de la interfície *(descàrrega JSON ja operativa al botó «Còpia» via `/api/backup?download=1`)*.
 
 ### Experiència d'usuari
-- [ ] **Mode nit / fosc a bord:** interruptor per alternar entre la carta nàutica clara (ple sol) i un mode nocturn suau per a sortides al capvespre o de nit.
+- [x] **Modes visuals a bord (Dia / Ple sol / Nit / Sonda):** selector persistent al capçal (`localStorage` + variables CSS) per alternar entre carta nàutica clara (*Dia*), alta visibilitat blanc/negre amb vores reforçades (*Ple sol*), mode fosc marí suau (*Nit*) i visió nocturna vermella sobre negre OLED (*Sonda*, com un plotter nàutic).
 
 ### Tècnic i qualitat
 - [ ] **Proves automatitzades de l'API:** script de tests (`node:test`) integrat al repo per validar CRUD, migracions i integritat de claus foranes abans de cada publicació a `main`.

@@ -2,13 +2,239 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Fons artesanal de carta nàutica mediterrània */
+/* ==========================================================================
+   Paletes temàtiques de BitaRec: Dia (carta nàutica), Ple sol i Nit
+   ========================================================================== */
+:root,
+html[data-theme="dia"] {
+    color-scheme: light;
+
+    --c-carta-50: 252 253 254;
+    --c-carta-100: 244 247 250;
+    --c-carta-200: 232 239 245;
+    --c-carta-300: 211 223 233;
+    --c-carta-400: 176 196 212;
+
+    --c-abis-900: 15 34 53;
+    --c-abis-700: 39 66 91;
+    --c-abis-500: 79 106 130;
+    --c-abis-400: 119 145 168;
+
+    --c-mar-50: 235 244 250;
+    --c-mar-100: 212 231 245;
+    --c-mar-200: 169 206 233;
+    --c-mar-400: 59 142 194;
+    --c-mar-500: 29 111 163;
+    --c-mar-600: 20 85 128;
+    --c-mar-700: 14 63 97;
+
+    --c-llauto-50: 253 248 236;
+    --c-llauto-100: 248 235 208;
+    --c-llauto-200: 237 212 159;
+    --c-llauto-500: 196 139 40;
+    --c-llauto-600: 163 111 24;
+
+    --c-boia-50: 253 241 238;
+    --c-boia-100: 249 221 214;
+    --c-boia-200: 241 197 186;
+    --c-boia-600: 184 74 57;
+    --c-boia-700: 148 55 41;
+
+    --c-posidonia-50: 236 246 242;
+    --c-posidonia-100: 212 236 226;
+    --c-posidonia-200: 185 223 207;
+    --c-posidonia-600: 36 115 87;
+    --c-posidonia-700: 26 89 67;
+}
+
+/* Mode Ple sol — Alta visibilitat (blanc pur, negre pur, vores marcades) */
+html[data-theme="sol"] {
+    color-scheme: light;
+
+    --c-carta-50: 255 255 255;
+    --c-carta-100: 255 255 255;
+    --c-carta-200: 229 236 243;
+    --c-carta-300: 15 34 53;
+    --c-carta-400: 15 34 53;
+
+    --c-abis-900: 0 0 0;
+    --c-abis-700: 0 0 0;
+    --c-abis-500: 15 23 42;
+    --c-abis-400: 30 41 59;
+
+    --c-mar-50: 219 236 255;
+    --c-mar-100: 191 219 254;
+    --c-mar-200: 0 56 117;
+    --c-mar-400: 0 85 170;
+    --c-mar-500: 0 70 140;
+    --c-mar-600: 0 56 117;
+    --c-mar-700: 0 36 77;
+
+    --c-llauto-50: 255 243 196;
+    --c-llauto-100: 254 230 150;
+    --c-llauto-200: 102 60 0;
+    --c-llauto-500: 120 72 0;
+    --c-llauto-600: 92 52 0;
+
+    --c-boia-50: 255 229 224;
+    --c-boia-100: 255 204 194;
+    --c-boia-200: 153 27 27;
+    --c-boia-600: 168 24 24;
+    --c-boia-700: 127 18 18;
+
+    --c-posidonia-50: 214 245 228;
+    --c-posidonia-100: 180 235 205;
+    --c-posidonia-200: 6 78 52;
+    --c-posidonia-600: 10 92 60;
+    --c-posidonia-700: 6 70 46;
+}
+
+/* Mode Nit — Fosc marí suau a bord (sense enlluernar) */
+html[data-theme="nit"] {
+    color-scheme: dark;
+
+    --c-carta-50: 17 30 46;
+    --c-carta-100: 9 19 31;
+    --c-carta-200: 25 43 64;
+    --c-carta-300: 42 68 96;
+    --c-carta-400: 64 96 128;
+
+    --c-abis-900: 238 244 250;
+    --c-abis-700: 204 220 236;
+    --c-abis-500: 156 180 204;
+    --c-abis-400: 125 151 177;
+
+    --c-mar-50: 18 46 72;
+    --c-mar-100: 24 60 94;
+    --c-mar-200: 48 108 160;
+    --c-mar-400: 96 181 245;
+    --c-mar-500: 43 132 191;
+    --c-mar-600: 29 111 163;
+    --c-mar-700: 130 202 255;
+
+    --c-llauto-50: 44 33 16;
+    --c-llauto-100: 61 46 21;
+    --c-llauto-200: 112 84 31;
+    --c-llauto-500: 230 176 74;
+    --c-llauto-600: 244 198 104;
+
+    --c-boia-50: 46 22 20;
+    --c-boia-100: 68 31 28;
+    --c-boia-200: 120 52 46;
+    --c-boia-600: 242 132 118;
+    --c-boia-700: 250 160 148;
+
+    --c-posidonia-50: 15 41 32;
+    --c-posidonia-100: 22 58 46;
+    --c-posidonia-200: 42 104 82;
+    --c-posidonia-600: 76 196 150;
+    --c-posidonia-700: 116 226 184;
+}
+
+/* Mode Sonda — Visió nocturna de plotter (negre OLED #000 + vermells tènues, zero llum blava/blanca) */
+html[data-theme="sonda"] {
+    color-scheme: dark;
+
+    --c-carta-50: 12 3 3;
+    --c-carta-100: 0 0 0;
+    --c-carta-200: 26 7 7;
+    --c-carta-300: 66 18 18;
+    --c-carta-400: 96 26 24;
+
+    --c-abis-900: 224 76 64;
+    --c-abis-700: 194 62 52;
+    --c-abis-500: 148 46 39;
+    --c-abis-400: 112 35 30;
+
+    --c-mar-50: 36 9 9;
+    --c-mar-100: 52 13 12;
+    --c-mar-200: 112 28 24;
+    --c-mar-400: 230 88 74;
+    --c-mar-500: 128 28 22;
+    --c-mar-600: 98 20 16;
+    --c-mar-700: 238 96 82;
+
+    --c-llauto-50: 32 12 4;
+    --c-llauto-100: 48 18 6;
+    --c-llauto-200: 102 42 16;
+    --c-llauto-500: 204 104 42;
+    --c-llauto-600: 218 118 52;
+
+    --c-boia-50: 42 9 9;
+    --c-boia-100: 64 14 14;
+    --c-boia-200: 130 30 26;
+    --c-boia-600: 245 88 74;
+    --c-boia-700: 255 112 98;
+
+    --c-posidonia-50: 32 13 5;
+    --c-posidonia-100: 46 19 8;
+    --c-posidonia-200: 98 46 20;
+    --c-posidonia-600: 204 114 54;
+    --c-posidonia-700: 222 132 68;
+}
+
+/* Fons artesanal segons tema */
 body {
-    background-color: #F4F7FA;
+    background-color: rgb(var(--c-carta-100));
     background-image:
         radial-gradient(rgba(20, 85, 128, 0.055) 1px, transparent 0),
         linear-gradient(180deg, rgba(252, 253, 254, 0.75) 0%, rgba(244, 247, 250, 1) 280px);
     background-size: 24px 24px, 100% 100%;
+}
+
+html[data-theme="sol"] body {
+    background-color: #FFFFFF;
+    background-image: none;
+}
+
+html[data-theme="nit"] body {
+    background-color: #09131F;
+    background-image:
+        radial-gradient(rgba(130, 202, 255, 0.06) 1px, transparent 0),
+        linear-gradient(180deg, rgba(17, 30, 46, 0.65) 0%, rgba(9, 19, 31, 1) 280px);
+    background-size: 24px 24px, 100% 100%;
+}
+
+html[data-theme="sonda"] body {
+    background-color: #000000;
+    background-image: none;
+}
+
+/* En mode Sonda eliminem qualsevol blanc pur per preservar la visió nocturna */
+html[data-theme="sonda"] .btn-primario,
+html[data-theme="sonda"] .chip-opcio.active,
+html[data-theme="sonda"] #brand-home-btn > span {
+    color: #F2B5AE;
+}
+
+html[data-theme="sonda"] .btn-primario {
+    border: 1px solid #8A241E;
+}
+
+html[data-theme="sonda"] .toast-ok,
+html[data-theme="sonda"] .toast-info {
+    background-color: #2B0908;
+    border-color: #7A221D;
+    color: #F2B5AE;
+}
+
+html[data-theme="sonda"] .toast-error {
+    background-color: #4A0F0D;
+    border-color: #B8332B;
+    color: #FFC9C2;
+}
+
+/* Vores reforçades en mode Ple sol */
+html[data-theme="sol"] .card-nautica,
+html[data-theme="sol"] .input-campo,
+html[data-theme="sol"] .chip-opcio,
+html[data-theme="sol"] .btn-secundario {
+    border-width: 2px;
+}
+
+html[data-theme="sol"] .nav-pill.active {
+    background-color: #003875;
+    color: #FFFFFF;
 }
 
 @keyframes toastIn {
@@ -60,14 +286,32 @@ body {
     }
 
     .chip-opcio.active {
-        @apply bg-mar-600 text-carta-50 border-mar-600 shadow-sm hover:bg-mar-700 hover:text-carta-50;
+        @apply bg-mar-600 text-white border-mar-600 shadow-sm hover:bg-mar-500 hover:text-white;
     }
 
     .btn-primario {
-        @apply w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-mar-600 hover:bg-mar-700 active:bg-mar-700 disabled:opacity-60 disabled:cursor-not-allowed text-carta-50 text-base font-semibold shadow-sm transition-colors cursor-pointer;
+        @apply w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-mar-600 hover:bg-mar-500 active:bg-mar-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-base font-semibold shadow-sm transition-colors cursor-pointer;
     }
 
     .btn-secundario {
         @apply inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-carta-300 bg-carta-100 hover:bg-carta-200 text-abis-700 text-xs font-medium transition-colors cursor-pointer;
+    }
+
+    .toast-ok {
+        background-color: #1A5943;
+        border-color: #247357;
+        color: #FFFFFF;
+    }
+
+    .toast-error {
+        background-color: #943729;
+        border-color: #B84A39;
+        color: #FFFFFF;
+    }
+
+    .toast-info {
+        background-color: #0F2235;
+        border-color: #27425B;
+        color: #FFFFFF;
     }
 }

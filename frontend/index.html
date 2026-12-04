@@ -10,6 +10,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
 
+    <!-- Aplicar tema guardat abans del primer pintat (evita parpelleig) -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('bitarec_tema');
+                if (t === 'dia' || t === 'sol' || t === 'nit' || t === 'sonda') {
+                    document.documentElement.dataset.theme = t;
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <!-- Tailwind CSS compilat en local -->
     <link rel="stylesheet" href="./css/tailwind.css">
 </head>
@@ -20,7 +32,7 @@
         <div class="max-w-3xl mx-auto px-4 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="brand-home-btn" class="flex items-center gap-2.5 sm:gap-3 group text-left cursor-pointer min-w-0">
-                    <span class="w-9 h-9 rounded-xl bg-mar-600 text-carta-50 flex items-center justify-center shadow-sm group-hover:bg-mar-700 transition-colors shrink-0">
+                    <span class="w-9 h-9 rounded-xl bg-mar-600 text-white flex items-center justify-center shadow-sm group-hover:bg-mar-500 transition-colors shrink-0">
                         <!-- Icona d'àncora nàutica -->
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="5" r="2.2"/>
@@ -31,22 +43,31 @@
                     </span>
                     <div class="leading-tight min-w-0">
                         <span class="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-abis-900 block">BitaRec</span>
-                        <span class="text-[10px] uppercase tracking-[0.18em] text-abis-400 block">Quadern de bitàcora</span>
+                        <span class="text-[10px] uppercase tracking-wider text-abis-400 block whitespace-nowrap">Quadern de bitàcora</span>
                     </div>
                 </button>
 
-                <!-- Botó de còpia visible a la dreta en mòbil -->
-                <a href="/api/backup?download=1"
-                   title="Descarregar còpia de seguretat en JSON"
-                   class="sm:hidden btn-secundario shrink-0"
-                   aria-label="Descarregar còpia de seguretat">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <polyline points="7 10 12 15 17 10"/>
-                        <line x1="12" y1="15" x2="12" y2="3"/>
-                    </svg>
-                    <span>Còpia</span>
-                </a>
+                <!-- Controls ràpids a la dreta en mòbil: Tema (Dia/Ple sol/Nit) + Còpia -->
+                <div class="flex sm:hidden items-center gap-1.5 shrink-0">
+                    <button type="button"
+                            data-tema-toggle
+                            title="Canviar mode visual (Dia / Ple sol / Nit / Sonda)"
+                            aria-label="Canviar mode visual"
+                            class="btn-secundario whitespace-nowrap">
+                        <span data-tema-icon class="inline-flex items-center"></span>
+                        <span data-tema-label>Dia</span>
+                    </button>
+                    <a href="/api/backup?download=1"
+                       title="Descarregar còpia de seguretat en JSON"
+                       class="btn-secundario px-2"
+                       aria-label="Descarregar còpia de seguretat">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </a>
+                </div>
             </div>
 
             <nav class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2" aria-label="Navegació principal">
@@ -70,6 +91,14 @@
                         <circle cx="12" cy="10" r="3"/>
                     </svg>
                     <span>Punts</span>
+                </button>
+                <button type="button"
+                        data-tema-toggle
+                        title="Canviar mode visual (Dia / Ple sol / Nit / Sonda)"
+                        aria-label="Canviar mode visual"
+                        class="hidden sm:inline-flex nav-pill">
+                    <span data-tema-icon class="inline-flex items-center"></span>
+                    <span data-tema-label>Dia</span>
                 </button>
                 <a href="/api/backup?download=1"
                    title="Descarregar còpia de seguretat en JSON"

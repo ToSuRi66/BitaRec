@@ -1,5 +1,33 @@
 const API_BASE = '/api';
 const STORAGE_ULTIMES_CONDICIONS = 'bitarec_ultimes_condicions';
+const STORAGE_TEMA = 'bitarec_tema';
+
+const TEMES = [
+    {
+        id: 'dia',
+        label: 'Dia',
+        toast: 'Mode Dia (carta nàutica)',
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+    },
+    {
+        id: 'sol',
+        label: 'Ple sol',
+        toast: 'Mode Ple sol (alta visibilitat)',
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+    },
+    {
+        id: 'nit',
+        label: 'Nit',
+        toast: 'Mode Nit (fosc suau a bord)',
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    },
+    {
+        id: 'sonda',
+        label: 'Sonda',
+        toast: 'Mode Sonda (visió nocturna vermella)',
+        icon: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>',
+    },
+];
 
 const PILL_DEFAULTS = {
     actividad: 'Normal',
@@ -57,9 +85,9 @@ function mostrarToast(missatge, tipus = 'ok') {
     if (!container) return;
 
     const estils = {
-        ok: 'bg-posidonia-700 text-carta-50 border-posidonia-600',
-        error: 'bg-boia-700 text-carta-50 border-boia-600',
-        info: 'bg-abis-900 text-carta-50 border-abis-700',
+        ok: 'toast-ok',
+        error: 'toast-error',
+        info: 'toast-info',
     };
 
     const toast = document.createElement('div');
@@ -116,6 +144,49 @@ function mostrarSeccion(seccion) {
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function aplicarTema(temaId, mostrarAvis = false) {
+    const tema = TEMES.find((t) => t.id === temaId) || TEMES[0];
+    document.documentElement.dataset.theme = tema.id;
+
+    try {
+        window.localStorage.setItem(STORAGE_TEMA, tema.id);
+    } catch {
+        // Ignorem si localStorage no està disponible
+    }
+
+    document.querySelectorAll('[data-tema-icon]').forEach((el) => {
+        el.innerHTML = tema.icon;
+    });
+    document.querySelectorAll('[data-tema-label]').forEach((el) => {
+        el.textContent = tema.label;
+    });
+
+    if (mostrarAvis) {
+        mostrarToast(tema.toast, 'info');
+    }
+}
+
+function configurarTema() {
+    let inicial = 'dia';
+    try {
+        const guardat = window.localStorage.getItem(STORAGE_TEMA);
+        if (TEMES.some((t) => t.id === guardat)) inicial = guardat;
+    } catch {
+        // Ignorem
+    }
+
+    aplicarTema(inicial, false);
+
+    document.querySelectorAll('[data-tema-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const actual = document.documentElement.dataset.theme || 'dia';
+            const idx = TEMES.findIndex((t) => t.id === actual);
+            const seguent = TEMES[(idx + 1) % TEMES.length];
+            aplicarTema(seguent.id, true);
+        });
+    });
 }
 
 function configurarNavegacio() {
@@ -1011,6 +1082,7 @@ function configurarFormulariTirada() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    configurarTema();
     configurarNavegacio();
     configurarRosaVents();
     configurarGrupsPills();
