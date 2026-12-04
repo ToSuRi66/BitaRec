@@ -40,10 +40,10 @@ fi
 echo ""
 
 echo "[3/4] Arrencant els contenidors amb Docker..."
-if ! docker compose up -d; then
+if ! docker compose up -d --build --remove-orphans; then
     echo ""
     echo "ERROR: No s'ha pogut arrencar Docker. Assegura't que Docker Desktop estigui obert."
-    echo "Si algun port està ocupat, canvia APP_PORT / BACKEND_PORT / PMA_PORT / DB_PORT dins del fitxer .env."
+    echo "Si algun port està ocupat, canvia APP_PORT / PMA_PORT / DB_PORT dins del fitxer .env."
     exit 1
 fi
 

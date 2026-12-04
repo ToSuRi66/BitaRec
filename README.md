@@ -1,6 +1,6 @@
 # BitaRec
 
-Aplicació web mòbil de bitàcora de pesca per registrar ràpidament marques de sonda, tirades, condicions de deriva i meteorologia, cebos utilitzats i espècies capturades. Està construïda amb **HTML5, Tailwind CSS, JavaScript vanilla**, **Node.js 24**, **MariaDB 11.4**, **Apache** i **phpMyAdmin**, preparada per executar-se amb Docker tant en local com en un *homelab*.
+Aplicació web mòbil de bitàcora de pesca per registrar ràpidament marques de sonda, tirades, condicions de deriva i meteorologia, cebos utilitzats i espècies capturades. Està construïda amb **HTML5, Tailwind CSS, JavaScript vanilla**, **Node.js 24 (Express)**, **MariaDB 11.4** i **phpMyAdmin**, preparada per executar-se amb Docker tant en local com en un *homelab* o via Tailscale.
 
 ## Requisits previs
 
@@ -16,7 +16,7 @@ Aplicació web mòbil de bitàcora de pesca per registrar ràpidament marques de
 L'script farà automàticament:
 1. Crearà el fitxer `.env` a partir de `.env.example` si encara no existeix.
 2. Farà `git pull` (si ets a la branca `main`) per descarregar novetats.
-3. Executa `docker compose up -d` per aixecar els contenidors i inicialitzar MariaDB.
+3. Executa `docker compose up -d --build --remove-orphans` per construir/aixecar els contenidors i inicialitzar MariaDB.
 4. Obrirà el navegador a **http://localhost:2222** (o al port configurat a `APP_PORT`).
 
 ### Opció manual (des de la terminal / homelab)
@@ -32,8 +32,7 @@ Tots els ports són configurables dins `.env` i eviten xocar amb ports habituals
 
 | Servei | Adreça per defecte | Variable `.env` | Descripció |
 |---|---|---|---|
-| **Frontend (Apache)** | `http://localhost:2222` | `APP_PORT` | Interfície mòbil de BitaRec |
-| **Backend (Node 24)** | `http://localhost:2223` | `BACKEND_PORT` | API REST (en desenvolupament) |
+| **App (Node 24 + Frontend + API)** | `http://localhost:2222` | `APP_PORT` | Interfície mòbil i API REST (`/api/*`) en un sol port |
 | **phpMyAdmin** | `http://localhost:2224` | `PMA_PORT` | Gestió visual de MariaDB (només local) |
 | **MariaDB 11.4** | `127.0.0.1:2226` | `DB_PORT` | Base de dades `bitarec_db` (només local) |
 
@@ -52,7 +51,7 @@ Tots els ports són configurables dins `.env` i eviten xocar amb ports habituals
 
 - `frontend/`: interfície web mòbil (`index.html`, `css/tailwind.css`, `css/tailwind-input.css`, `js/app.js`).
 - `tailwind.config.js` / `package.json`: configuració i scripts per compilar Tailwind CSS en local (sense CDN).
-- `backend/`: servei Node.js preparat per a l'API REST.
+- `backend/`: servidor Node.js/Express (`Dockerfile`, `src/server.js`, `src/db.js`) que serveix el frontend i l'API `/api/*` pel mateix port.
 - `init-db/init.sql`: esquema relacional (`cebos`, `especies`, `puntos`, `tiradas`, `tirada_especies`) i dades inicials.
 - `docker-compose.yml`: orquestració dels contenidors amb *healthcheck* de MariaDB i xarxa aïllada `bitarec_net`.
 - `.env.example`: plantilla de variables d'entorn i ports.

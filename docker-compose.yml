@@ -1,36 +1,24 @@
 name: bitarec
 
 services:
-  apache:
-    image: httpd:2.4
-    container_name: bitarec_front
+  app:
+    build: ./backend
+    container_name: bitarec_app
     restart: unless-stopped
-    ports:
-      - "${APP_BIND_IP:-0.0.0.0}:${APP_PORT:-2222}:80"
-    volumes:
-      - ./frontend:/usr/local/apache2/htdocs/
-    networks:
-      - bitarec_net
-
-  backend:
-    image: node:24-alpine
-    container_name: bitarec_backend
-    restart: unless-stopped
-    working_dir: /app
     environment:
       TZ: Europe/Madrid
       PORT: 3000
+      FRONTEND_DIR: /app/frontend
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: ${MYSQL_DATABASE}
       DB_USER: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
-      - ./backend:/app
-      - /app/node_modules
-    command: sh -c "npm install && npm start"
+      - ./frontend:/app/frontend:ro
+      - ./backend/src:/app/src:ro
     ports:
-      - "${APP_BIND_IP:-0.0.0.0}:${BACKEND_PORT:-2223}:3000"
+      - "${APP_BIND_IP:-0.0.0.0}:${APP_PORT:-2222}:3000"
     depends_on:
       db:
         condition: service_healthy

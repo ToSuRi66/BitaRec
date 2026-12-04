@@ -6,8 +6,8 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 
 ## MVP — Primera versió funcional (abans de fusionar a `main`)
 
-- [ ] **API REST al backend (`backend/`) + `Dockerfile`:** muntar el servidor Node.js (Express + `mysql2`) connectat a MariaDB amb les variables d'entorn de Docker, incloent `GET /api/health` i endpoints CRUD per a `puntos`, `cebos`, `especies` i `tiradas`. Substituir `npm install && npm start` per un `Dockerfile` perquè el contenidor arrenqui ràpid i no depengui d'internet a cada reinici.
-- [ ] **Un sol port (`2222`) per a frontend i `/api`:** servir la interfície i l'API sota el mateix port (proxy d'Apache cap a `/api` o servint `frontend/` directament des de Node/Express) per fer crides relatives `/api/...` sense CORS ni conflictes amb Tailscale/HTTPS.
+- [ ] **API REST al backend (`backend/`) + `Dockerfile`:** muntar el servidor Node.js (Express + `mysql2`) connectat a MariaDB amb les variables d'entorn de Docker, incloent `GET /api/health` i endpoints CRUD per a `puntos`, `cebos`, `especies` i `tiradas`. *(Fet: base Express, `Dockerfile` i `GET /api/health`; pendent: endpoints CRUD).*
+- [x] **Un sol port (`2222`) per a frontend i `/api`:** unificat en el contenidor `bitarec_app` (Node/Express serveix `frontend/` i `/api/*` pel mateix port `2222`, eliminant Apache i `BACKEND_PORT`).
 - [ ] **Connectar el frontend amb la BD (`frontend/js/app.js`):** carregar dinàmicament els `<select>` de punts de sonda, cebos i espècies des de l'API (eliminant les opcions fixes de `index.html`) i enviar els formularis amb missatges clars d'èxit o error.
 - [ ] **Alta ràpida de nous cebos i espècies (`__nuevo__`):** quan l'usuari seleccioni afegir un nou cebo (amb `es_natural`) o una nova espècie, crear-lo a la BD automàticament i actualitzar el desplegable.
 - [ ] **Múltiples espècies per tirada:** permetre afegir i treure més d'una espècie (amb la seva activitat, talla i columna d'aigua) dins d'una mateixa parada, aprofitant la relació `tirada_especies`.

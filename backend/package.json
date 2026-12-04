@@ -1,8 +1,15 @@
 {
   "name": "bitarec-backend",
   "version": "1.0.0",
-  "scripts": {
-    "start": "node -e \"console.log('Backend esperando código...'); setInterval(() => {}, 1000);\""
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
   },
-  "dependencies": {}
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mysql2": "^3.14.0"
+  }
 }

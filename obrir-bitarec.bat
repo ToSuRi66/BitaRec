@@ -48,11 +48,11 @@ if /i "!CURRENT_BRANCH!"=="main" (
 echo.
 
 echo [3/4] Arrencant els contenidors amb Docker...
-docker compose up -d
+docker compose up -d --build --remove-orphans
 if errorlevel 1 (
     echo.
     echo ERROR: No s'ha pogut arrencar Docker. Assegura't que Docker Desktop estigui obert.
-    echo Si algun port esta ocupat, canvia APP_PORT / BACKEND_PORT / PMA_PORT / DB_PORT dins del fitxer .env.
+    echo Si algun port esta ocupat, canvia APP_PORT / PMA_PORT / DB_PORT dins del fitxer .env.
     pause
     exit /b 1
 )
