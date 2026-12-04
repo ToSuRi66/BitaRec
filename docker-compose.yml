@@ -2,43 +2,67 @@ services:
   apache:
     image: httpd:2.4
     container_name: bitarec_front
+    restart: unless-stopped
     ports:
-      - "80:80"
+      - "${APP_PORT:-80}:80"
     volumes:
       - ./frontend:/usr/local/apache2/htdocs/
 
   backend:
     image: node:24-alpine
     container_name: bitarec_backend
+    restart: unless-stopped
     working_dir: /app
+    environment:
+      TZ: Europe/Madrid
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - ./backend:/app
+      - /app/node_modules
     command: sh -c "npm install && npm start"
     ports:
-      - "3000:3000"
+      - "${BACKEND_PORT:-3000}:3000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   db:
     image: mariadb:11.4
     container_name: bitarec_db
+    restart: unless-stopped
     ports:
-      - "3306:3306"
+      # Només escolta en local per seguretat
+      - "127.0.0.1:3306:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: bitaroot
-      MYSQL_DATABASE: bitarec_db
-      MYSQL_USER: pescador
-      MYSQL_PASSWORD: pescapassword
+      TZ: Europe/Madrid
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - ./volums/mysql:/var/lib/mysql
       - ./init-db:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     container_name: bitarec_pma
+    restart: unless-stopped
     ports:
-      - "8083:80"
+      # Només escolta en local per seguretat
+      - "127.0.0.1:${PMA_PORT:-8083}:80"
     environment:
       PMA_HOST: db
     depends_on:
-      - db
+      db:
+        condition: service_healthy

@@ -1,4 +1,16 @@
-node_modules/
+# Dades persistents de MariaDB i dependències (no rastrejar mai!)
 volums/
 node_modules/
+
+# Fitxers d'entorn locals
 .env
+.env.local
+
+# Fitxers temporals del sistema operatiu i editors
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+.vscode/
+.idea/
