@@ -1,12 +1,16 @@
+name: bitarec
+
 services:
   apache:
     image: httpd:2.4
     container_name: bitarec_front
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-80}:80"
+      - "${APP_BIND_IP:-0.0.0.0}:${APP_PORT:-8080}:80"
     volumes:
       - ./frontend:/usr/local/apache2/htdocs/
+    networks:
+      - bitarec_net
 
   backend:
     image: node:24-alpine
@@ -26,18 +30,20 @@ services:
       - /app/node_modules
     command: sh -c "npm install && npm start"
     ports:
-      - "${BACKEND_PORT:-3000}:3000"
+      - "${APP_BIND_IP:-0.0.0.0}:${BACKEND_PORT:-3080}:3000"
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - bitarec_net
 
   db:
     image: mariadb:11.4
     container_name: bitarec_db
     restart: unless-stopped
     ports:
-      # Només escolta en local per seguretat
-      - "127.0.0.1:3306:3306"
+      # Només escolta en local per seguretat (port configurable per evitar conflictes)
+      - "127.0.0.1:${DB_PORT:-3307}:3306"
     environment:
       TZ: Europe/Madrid
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
@@ -53,6 +59,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+    networks:
+      - bitarec_net
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
@@ -66,3 +74,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - bitarec_net
+
+networks:
+  bitarec_net:
+    driver: bridge

@@ -21,8 +21,8 @@ else
     echo "Configuració .env trobada."
 fi
 
-APP_PORT="$(grep -E '^APP_PORT=' .env | tail -n 1 | cut -d '=' -f2- | tr -d '\r' || true)"
-APP_PORT="${APP_PORT:-80}"
+APP_PORT="$(grep -E '^APP_PORT=' .env | tail -n 1 | cut -d '=' -f2- | tr -d '\r" ' || true)"
+APP_PORT="${APP_PORT:-8080}"
 if [ "$APP_PORT" = "80" ]; then
     APP_URL="http://localhost"
 else
@@ -40,7 +40,12 @@ fi
 echo ""
 
 echo "[3/4] Arrencant els contenidors amb Docker..."
-docker compose up -d
+if ! docker compose up -d; then
+    echo ""
+    echo "ERROR: No s'ha pogut arrencar Docker. Assegura't que Docker Desktop estigui obert."
+    echo "Si algun port està ocupat, canvia APP_PORT / BACKEND_PORT / PMA_PORT / DB_PORT dins del fitxer .env."
+    exit 1
+fi
 
 echo ""
 echo "[4/4] Esperant que BitaRec respongui a ${APP_URL} ..."

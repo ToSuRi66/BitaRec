@@ -30,7 +30,19 @@ function configurarCampoExtensible(selectId, boxId, inputId) {
     });
 }
 
+function configurarFormularioTemporal(formId) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        alert('El backend API todavía está en desarrollo. Los datos aún no se guardan en la base de datos.');
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     configurarCampoExtensible('cebo-id', 'nuevo-cebo-box', 'nuevo-cebo-input');
     configurarCampoExtensible('especie-id', 'nueva-especie-box', 'nueva-especie-input');
+    configurarFormularioTemporal('form-tirada');
+    configurarFormularioTemporal('form-punto');
 });

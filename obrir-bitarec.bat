@@ -22,9 +22,13 @@ if not exist ".env" (
     echo Configuracio .env trobada.
 )
 
-set "APP_PORT=80"
+set "APP_PORT=8080"
 for /f "usebackq tokens=1,* delims==" %%a in (".env") do (
-    if /i "%%a"=="APP_PORT" set "APP_PORT=%%b"
+    if /i "%%a"=="APP_PORT" (
+        set "APP_PORT=%%b"
+        set "APP_PORT=!APP_PORT:"=!"
+        set "APP_PORT=!APP_PORT: =!"
+    )
 )
 if "!APP_PORT!"=="80" (
     set "APP_URL=http://localhost"
@@ -48,7 +52,7 @@ docker compose up -d
 if errorlevel 1 (
     echo.
     echo ERROR: No s'ha pogut arrencar Docker. Assegura't que Docker Desktop estigui obert.
-    echo Si el port !APP_PORT! esta ocupat, canvia APP_PORT dins del fitxer .env ^(ex: APP_PORT=8080^).
+    echo Si algun port esta ocupat, canvia APP_PORT / BACKEND_PORT / PMA_PORT / DB_PORT dins del fitxer .env.
     pause
     exit /b 1
 )
