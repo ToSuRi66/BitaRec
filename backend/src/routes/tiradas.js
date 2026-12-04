@@ -1,0 +1,395 @@
+import { Router } from 'express';
+import { pool } from '../db.js';
+import {
+    VALID_ACTIVIDADES,
+    VALID_ALTURAS,
+    VALID_TALLAS,
+    handleDbError,
+    parseOptionalNumber,
+    parseOptionalString,
+    parsePositiveInt,
+} from '../utils/validation.js';
+
+const router = Router();
+
+function formatTirada(row, especies = []) {
+    return {
+        id: row.id,
+        punto_id: row.punto_id,
+        numero_sonda: row.numero_sonda,
+        profundidad_m: row.profundidad_m === null ? null : Number(row.profundidad_m),
+        cebo_id: row.cebo_id,
+        cebo_nombre: row.cebo_nombre,
+        cebo_es_natural: Boolean(row.cebo_es_natural),
+        fecha_hora: row.fecha_hora,
+        rumbo_grados: row.rumbo_grados === null ? null : Number(row.rumbo_grados),
+        velocidad_nudos: row.velocidad_nudos === null ? null : Number(row.velocidad_nudos),
+        viento_dir: row.viento_dir,
+        viento_nudos: row.viento_nudos === null ? null : Number(row.viento_nudos),
+        mar_estado: row.mar_estado,
+        marea_estado: row.marea_estado,
+        peso_total_kg: row.peso_total_kg === null ? null : Number(row.peso_total_kg),
+        notas: row.notas,
+        especies,
+    };
+}
+
+function normalizeEspeciesPayload(body) {
+    // Admet un array `especies: [{ especie_id, actividad, talla, altura_fondo }]`
+    // o bé una sola espècie al nivell superior (`especie_id`, `actividad`, `talla`, `altura_fondo`).
+    let rawList = [];
+
+    if (Array.isArray(body?.especies)) {
+        rawList = body.especies;
+    } else if (body?.especie_id !== undefined && body?.especie_id !== null && body?.especie_id !== '') {
+        rawList = [
+            {
+                especie_id: body.especie_id,
+                actividad: body.actividad,
+                talla: body.talla,
+                altura_fondo: body.altura_fondo,
+            },
+        ];
+    }
+
+    const seen = new Set();
+    const cleaned = [];
+
+    for (const item of rawList) {
+        const especieId = parsePositiveInt(item?.especie_id);
+        if (!especieId) {
+            return { error: 'Cada espècie ha de tenir un especie_id vàlid' };
+        }
+        if (seen.has(especieId)) {
+            return { error: 'No es pot repetir la mateixa espècie dins la mateixa tirada' };
+        }
+        seen.add(especieId);
+
+        const actividad = item?.actividad || 'Normal';
+        if (!VALID_ACTIVIDADES.includes(actividad)) {
+            return { error: `actividad ha de ser un de: ${VALID_ACTIVIDADES.join(', ')}` };
+        }
+
+        const talla = item?.talla || 'Mediano';
+        if (!VALID_TALLAS.includes(talla)) {
+            return { error: `talla ha de ser un de: ${VALID_TALLAS.join(', ')}` };
+        }
+
+        const alturaFondo = item?.altura_fondo || 'Fondo';
+        if (!VALID_ALTURAS.includes(alturaFondo)) {
+            return { error: `altura_fondo ha de ser un de: ${VALID_ALTURAS.join(', ')}` };
+        }
+
+        cleaned.push({
+            especie_id: especieId,
+            actividad,
+            talla,
+            altura_fondo: alturaFondo,
+        });
+    }
+
+    return { data: cleaned };
+}
+
+function validateTiradaPayload(body) {
+    const puntoId = parsePositiveInt(body?.punto_id);
+    if (!puntoId) return { error: 'punto_id: ha de ser un ID vàlid' };
+
+    const ceboId = parsePositiveInt(body?.cebo_id);
+    if (!ceboId) return { error: 'cebo_id: ha de ser un ID vàlid' };
+
+    const rumbo = parseOptionalNumber(body?.rumbo_grados, { min: 0, max: 360, integer: true });
+    if (!rumbo.ok) return { error: `rumbo_grados: ${rumbo.error}` };
+
+    const velocidad = parseOptionalNumber(body?.velocidad_nudos, { min: 0, max: 99.9 });
+    if (!velocidad.ok) return { error: `velocidad_nudos: ${velocidad.error}` };
+
+    const vientoDir = parseOptionalString(body?.viento_dir, 30);
+    if (!vientoDir.ok) return { error: `viento_dir: ${vientoDir.error}` };
+
+    const vientoNudos = parseOptionalNumber(body?.viento_nudos, { min: 0, max: 99.9 });
+    if (!vientoNudos.ok) return { error: `viento_nudos: ${vientoNudos.error}` };
+
+    const marEstado = parseOptionalString(body?.mar_estado, 30);
+    if (!marEstado.ok) return { error: `mar_estado: ${marEstado.error}` };
+
+    const mareaEstado = parseOptionalString(body?.marea_estado, 20);
+    if (!mareaEstado.ok) return { error: `marea_estado: ${mareaEstado.error}` };
+
+    const pesoTotal = parseOptionalNumber(body?.peso_total_kg, { min: 0, max: 999.99 });
+    if (!pesoTotal.ok) return { error: `peso_total_kg: ${pesoTotal.error}` };
+
+    const notas = parseOptionalString(body?.notas, 2000);
+    if (!notas.ok) return { error: `notas: ${notas.error}` };
+
+    const especies = normalizeEspeciesPayload(body);
+    if (especies.error) return { error: especies.error };
+
+    return {
+        data: {
+            punto_id: puntoId,
+            cebo_id: ceboId,
+            rumbo_grados: rumbo.value,
+            velocidad_nudos: velocidad.value,
+            viento_dir: vientoDir.value,
+            viento_nudos: vientoNudos.value,
+            mar_estado: marEstado.value,
+            marea_estado: mareaEstado.value,
+            peso_total_kg: pesoTotal.value,
+            notas: notas.value,
+            especies: especies.data,
+        },
+    };
+}
+
+async function fetchEspeciesByTiradaIds(executor, tiradaIds) {
+    const map = new Map();
+    if (tiradaIds.length === 0) return map;
+
+    const placeholders = tiradaIds.map(() => '?').join(', ');
+    const [rows] = await executor.query(
+        `SELECT te.tirada_id, te.especie_id, e.nombre AS especie_nombre,
+                te.actividad, te.talla, te.altura_fondo
+         FROM tirada_especies te
+         INNER JOIN especies e ON e.id = te.especie_id
+         WHERE te.tirada_id IN (${placeholders})
+         ORDER BY e.nombre ASC`,
+        tiradaIds
+    );
+
+    for (const row of rows) {
+        if (!map.has(row.tirada_id)) map.set(row.tirada_id, []);
+        map.get(row.tirada_id).push({
+            especie_id: row.especie_id,
+            especie_nombre: row.especie_nombre,
+            actividad: row.actividad,
+            talla: row.talla,
+            altura_fondo: row.altura_fondo,
+        });
+    }
+
+    return map;
+}
+
+async function fetchTiradaById(executor, id) {
+    const [rows] = await executor.query(
+        `SELECT t.*, p.numero_sonda, p.profundidad_m,
+                c.nombre AS cebo_nombre, c.es_natural AS cebo_es_natural
+         FROM tiradas t
+         INNER JOIN puntos p ON p.id = t.punto_id
+         INNER JOIN cebos c ON c.id = t.cebo_id
+         WHERE t.id = ?`,
+        [id]
+    );
+    if (rows.length === 0) return null;
+
+    const especiesMap = await fetchEspeciesByTiradaIds(executor, [id]);
+    return formatTirada(rows[0], especiesMap.get(id) || []);
+}
+
+// READ ALL — GET /api/tiradas (amb filtres opcionals: punto_id, cebo_id, especie_id, limit)
+router.get('/', async (req, res) => {
+    const conditions = [];
+    const params = [];
+
+    if (req.query.punto_id !== undefined) {
+        const puntoId = parsePositiveInt(req.query.punto_id);
+        if (!puntoId) return res.status(400).json({ error: 'Filtre punto_id no vàlid' });
+        conditions.push('t.punto_id = ?');
+        params.push(puntoId);
+    }
+
+    if (req.query.cebo_id !== undefined) {
+        const ceboId = parsePositiveInt(req.query.cebo_id);
+        if (!ceboId) return res.status(400).json({ error: 'Filtre cebo_id no vàlid' });
+        conditions.push('t.cebo_id = ?');
+        params.push(ceboId);
+    }
+
+    if (req.query.especie_id !== undefined) {
+        const especieId = parsePositiveInt(req.query.especie_id);
+        if (!especieId) return res.status(400).json({ error: 'Filtre especie_id no vàlid' });
+        conditions.push(
+            'EXISTS (SELECT 1 FROM tirada_especies te WHERE te.tirada_id = t.id AND te.especie_id = ?)'
+        );
+        params.push(especieId);
+    }
+
+    let limit = 100;
+    if (req.query.limit !== undefined) {
+        const parsedLimit = parsePositiveInt(req.query.limit);
+        if (!parsedLimit || parsedLimit > 500) {
+            return res.status(400).json({ error: 'limit ha de ser un enter entre 1 i 500' });
+        }
+        limit = parsedLimit;
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    try {
+        const [rows] = await pool.query(
+            `SELECT t.*, p.numero_sonda, p.profundidad_m,
+                    c.nombre AS cebo_nombre, c.es_natural AS cebo_es_natural
+             FROM tiradas t
+             INNER JOIN puntos p ON p.id = t.punto_id
+             INNER JOIN cebos c ON c.id = t.cebo_id
+             ${whereClause}
+             ORDER BY t.fecha_hora DESC, t.id DESC
+             LIMIT ?`,
+            [...params, limit]
+        );
+
+        const ids = rows.map((r) => r.id);
+        const especiesMap = await fetchEspeciesByTiradaIds(pool, ids);
+        const data = rows.map((row) => formatTirada(row, especiesMap.get(row.id) || []));
+
+        return res.json(data);
+    } catch (error) {
+        return handleDbError(res, error);
+    }
+});
+
+// READ ONE — GET /api/tiradas/:id
+router.get('/:id', async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID de tirada no vàlid' });
+
+    try {
+        const tirada = await fetchTiradaById(pool, id);
+        if (!tirada) return res.status(404).json({ error: 'Tirada no trobada' });
+        return res.json(tirada);
+    } catch (error) {
+        return handleDbError(res, error);
+    }
+});
+
+// CREATE — POST /api/tiradas (amb transacció SQL per tiradas + tirada_especies)
+router.post('/', async (req, res) => {
+    const { data, error } = validateTiradaPayload(req.body);
+    if (error) return res.status(400).json({ error });
+
+    const conn = await pool.getConnection();
+    try {
+        await conn.beginTransaction();
+
+        const [result] = await conn.query(
+            `INSERT INTO tiradas (
+                punto_id, cebo_id, rumbo_grados, velocidad_nudos,
+                viento_dir, viento_nudos, mar_estado, marea_estado,
+                peso_total_kg, notas
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                data.punto_id,
+                data.cebo_id,
+                data.rumbo_grados,
+                data.velocidad_nudos,
+                data.viento_dir,
+                data.viento_nudos,
+                data.mar_estado,
+                data.marea_estado,
+                data.peso_total_kg,
+                data.notas,
+            ]
+        );
+
+        const tiradaId = result.insertId;
+
+        for (const esp of data.especies) {
+            await conn.query(
+                `INSERT INTO tirada_especies (tirada_id, especie_id, actividad, talla, altura_fondo)
+                 VALUES (?, ?, ?, ?, ?)`,
+                [tiradaId, esp.especie_id, esp.actividad, esp.talla, esp.altura_fondo]
+            );
+        }
+
+        await conn.commit();
+
+        const created = await fetchTiradaById(pool, tiradaId);
+        return res.status(201).json(created);
+    } catch (err) {
+        await conn.rollback();
+        return handleDbError(res, err, {
+            foreignKey: 'El punt, el cebo o alguna espècie indicada no existeix a la base de dades',
+        });
+    } finally {
+        conn.release();
+    }
+});
+
+// UPDATE — PUT /api/tiradas/:id (amb transacció SQL)
+router.put('/:id', async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID de tirada no vàlid' });
+
+    const { data, error } = validateTiradaPayload(req.body);
+    if (error) return res.status(400).json({ error });
+
+    const conn = await pool.getConnection();
+    try {
+        await conn.beginTransaction();
+
+        const [result] = await conn.query(
+            `UPDATE tiradas
+             SET punto_id = ?, cebo_id = ?, rumbo_grados = ?, velocidad_nudos = ?,
+                 viento_dir = ?, viento_nudos = ?, mar_estado = ?, marea_estado = ?,
+                 peso_total_kg = ?, notas = ?
+             WHERE id = ?`,
+            [
+                data.punto_id,
+                data.cebo_id,
+                data.rumbo_grados,
+                data.velocidad_nudos,
+                data.viento_dir,
+                data.viento_nudos,
+                data.mar_estado,
+                data.marea_estado,
+                data.peso_total_kg,
+                data.notas,
+                id,
+            ]
+        );
+
+        if (result.affectedRows === 0) {
+            await conn.rollback();
+            return res.status(404).json({ error: 'Tirada no trobada' });
+        }
+
+        await conn.query('DELETE FROM tirada_especies WHERE tirada_id = ?', [id]);
+
+        for (const esp of data.especies) {
+            await conn.query(
+                `INSERT INTO tirada_especies (tirada_id, especie_id, actividad, talla, altura_fondo)
+                 VALUES (?, ?, ?, ?, ?)`,
+                [id, esp.especie_id, esp.actividad, esp.talla, esp.altura_fondo]
+            );
+        }
+
+        await conn.commit();
+
+        const updated = await fetchTiradaById(pool, id);
+        return res.json(updated);
+    } catch (err) {
+        await conn.rollback();
+        return handleDbError(res, err, {
+            foreignKey: 'El punt, el cebo o alguna espècie indicada no existeix a la base de dades',
+        });
+    } finally {
+        conn.release();
+    }
+});
+
+// DELETE — DELETE /api/tiradas/:id (ON DELETE CASCADE neteja tirada_especies)
+router.delete('/:id', async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID de tirada no vàlid' });
+
+    try {
+        const [result] = await pool.query('DELETE FROM tiradas WHERE id = ?', [id]);
+        if (result.affectedRows === 0) return res.status(404).json({ error: 'Tirada no trobada' });
+        return res.json({ ok: true, id });
+    } catch (error) {
+        return handleDbError(res, error);
+    }
+});
+
+export default router;

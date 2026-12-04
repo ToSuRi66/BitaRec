@@ -6,7 +6,7 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 
 ## MVP — Primera versió funcional (abans de fusionar a `main`)
 
-- [ ] **API REST al backend (`backend/`) + `Dockerfile`:** muntar el servidor Node.js (Express + `mysql2`) connectat a MariaDB amb les variables d'entorn de Docker, incloent `GET /api/health` i endpoints CRUD per a `puntos`, `cebos`, `especies` i `tiradas`. *(Fet: base Express, `Dockerfile` i `GET /api/health`; pendent: endpoints CRUD).*
+- [x] **API REST al backend (`backend/`) + `Dockerfile`:** servidor Node.js (Express + `mysql2`) connectat a MariaDB amb `Dockerfile`, `GET /api/health` i CRUD complet (`GET`, `POST`, `PUT`, `DELETE`) per a `puntos`, `cebos`, `especies` i `tiradas` (amb transaccions SQL per a `tirada_especies`, validació de rangs i codis HTTP `400`/`404`/`409`).
 - [x] **Un sol port (`2222`) per a frontend i `/api`:** unificat en el contenidor `bitarec_app` (Node/Express serveix `frontend/` i `/api/*` pel mateix port `2222`, eliminant Apache i `BACKEND_PORT`).
 - [ ] **Connectar el frontend amb la BD (`frontend/js/app.js`):** carregar dinàmicament els `<select>` de punts de sonda, cebos i espècies des de l'API (eliminant les opcions fixes de `index.html`) i enviar els formularis amb missatges clars d'èxit o error.
 - [ ] **Alta ràpida de nous cebos i espècies (`__nuevo__`):** quan l'usuari seleccioni afegir un nou cebo (amb `es_natural`) o una nova espècie, crear-lo a la BD automàticament i actualitzar el desplegable.
@@ -29,7 +29,7 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 - [ ] **Fotos de captures (`.foto-box`):** permetre adjuntar fotos a una tirada guardades en un volum local (ignorat per Git), amb compressió lleugera per a mòbil.
 - [ ] **Estadístiques i patrons de pesca:** resum visual dels millors punts per espècie, rendiment per cebo (natural vs artificial), marea/vent més productius i activitat per columna d'aigua (`Fondo` vs `Medio fondo`).
 - [ ] **Mapa interactiu de marques:** mostrar els punts de sonda sobre un mapa (ex. Leaflet) amb resum ràpid de les últimes tirades de cada punt.
-- [ ] **Exportació i còpies de seguretat:** opció per exportar les dades en CSV/JSON o descarregar una còpia completa de la base de dades des de la pròpia app.
+- [ ] **Exportació i còpies de seguretat:** opció a la interfície per exportar les dades en CSV/JSON o restaurar una còpia *(fet al backend: `GET /api/backup` i `GET /api/backup?download=1` en JSON)*.
 
 ## Experiència d'usuari i disseny
 
@@ -40,6 +40,6 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 
 ## Tècnic, manteniment i qualitat
 
-- [ ] **Migracions incrementals de base de dades:** afegir un sistema senzill de migracions SQL al backend per actualitzar esquemes sense haver d'esborrar `./volums/mysql`.
-- [ ] **Validació i control d'errors al servidor:** validar rangs (coordenades, rumb `0–360`, velocitats positives) i gestionar duplicats (`numero_sonda`, `nombre` de cebo/espècie) amb respostes HTTP clares (`400`, `404`, `409`).
+- [x] **Migracions incrementals de base de dades:** sistema de migracions automàtiques (`backend/src/migrate.js` + taula `schema_migrations`) executat en arrencar el servidor sense haver d'esborrar `./volums/mysql`.
+- [x] **Validació i control d'errors al servidor:** validació de rangs (`backend/src/utils/validation.js`), ENUMs i gestió de duplicats/claus foranes amb respostes HTTP clares (`400`, `404`, `409`).
 - [ ] **Proves automatitzades de l'API:** script de tests bàsics (Node `node:test`) per validar creació de punts, tirades i integritat de claus foranes abans de cada pujada a `main`.
