@@ -4,25 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BitaRec - Bitácora de Pesca</title>
-    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/tailwind.css">
 </head>
-<body>
-<header>
-    <h1>⚓ BitaRec</h1>
-    <p class="subtitulo">Registro Rápido de Capturas</p>
+<body class="bg-mar-900 text-slate-50 font-sans antialiased p-3 max-w-[520px] mx-auto min-h-screen">
+<header class="text-center mb-4">
+    <h1 class="text-3xl font-bold text-mar-400 tracking-tight">⚓ BitaRec</h1>
+    <p class="text-sm text-slate-400 mt-0.5">Registro Rápido de Capturas</p>
 </header>
 
 <main>
-    <nav class="tabs">
+    <nav class="flex gap-1.5 mb-4">
         <button type="button" class="tab-btn active" data-seccion="captura" onclick="mostrarSeccion('captura')">🎣 Captura</button>
         <button type="button" class="tab-btn" data-seccion="punto" onclick="mostrarSeccion('punto')">📍 Nuevo Punto</button>
     </nav>
 
-    <section id="sec-captura" class="seccion">
+    <section id="sec-captura" class="seccion bg-mar-800 p-4 rounded-xl shadow-md border border-slate-700/50">
         <form id="form-tirada">
             <!-- Selector Punto Sonda -->
-            <label for="punto-id">Nº Punto Sonda:</label>
-            <select id="punto-id" name="punto_id" required>
+            <label for="punto-id" class="label-campo mt-0">Nº Punto Sonda:</label>
+            <select id="punto-id" name="punto_id" class="input-campo" required>
                 <option value="">-- Selecciona punto de la sonda --</option>
                 <!-- Carga automatica desde BBDD -->
                 <option value="1">Punto 001</option>
@@ -32,13 +32,14 @@
 
             <!--Hem de especificar a UI-->
             <!-- Deriva y corrida del barco -->
-            <div class="fila-doble">
+            <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label for="rumbo-grados">Rumbo (°):</label>
+                    <label for="rumbo-grados" class="label-campo">Rumbo (°):</label>
                     <input
                             type="number"
                             id="rumbo-grados"
                             name="rumbo_grados"
+                            class="input-campo"
                             placeholder="Ej: 180"
                             min="0"
                             max="360"
@@ -46,12 +47,13 @@
                     >
                 </div>
                 <div>
-                    <label for="velocidad-nudos">Velocidad (nudos):</label>
+                    <label for="velocidad-nudos" class="label-campo">Velocidad (nudos):</label>
                     <input
                             type="number"
                             step="0.1"
                             id="velocidad-nudos"
                             name="velocidad_nudos"
+                            class="input-campo"
                             placeholder="Ej: 1.2"
                             min="0"
                             max="99.9"
@@ -61,8 +63,8 @@
             </div>
 
             <!-- Catálogo de Cebos (extensible) -->
-            <label for="cebo-id">Cebo utilizado:</label>
-            <select id="cebo-id" name="cebo_id" required>
+            <label for="cebo-id" class="label-campo">Cebo utilizado:</label>
+            <select id="cebo-id" name="cebo_id" class="input-campo" required>
                 <option value="">-- Selecciona cebo o mezcla --</option>
                 <option value="1">Gamba</option>
                 <option value="2">Calamar</option>
@@ -74,39 +76,48 @@
             </select>
 
             <!-- Desplegable para nuevo cebo con indicador natural/artificial -->
-            <div id="nuevo-cebo-box" class="oculta campo-extensible">
+            <div id="nuevo-cebo-box" class="hidden mt-1.5 space-y-2">
                 <input
                         type="text"
                         id="nuevo-cebo-input"
                         name="nuevo_cebo"
+                        class="input-campo"
                         placeholder="Nombre del nuevo cebo o mezcla"
                 >
-                <label class="checkbox-etiqueta">
-                    <input type="checkbox" id="nuevo-cebo-natural" name="es_natural" checked>
+                <label class="flex items-center gap-2 cursor-pointer text-sm text-slate-200 select-none">
+                    <input
+                            type="checkbox"
+                            id="nuevo-cebo-natural"
+                            name="es_natural"
+                            class="w-4 h-4 rounded accent-sky-500 cursor-pointer"
+                            checked
+                    >
                     <span>¿Es cebo natural?</span>
                 </label>
             </div>
 
             <!--Aclarir UI-->
             <!-- Condiciones Meteo estructuradas -->
-            <div class="fila-doble">
+            <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label for="viento-dir">Dirección Viento:</label>
+                    <label for="viento-dir" class="label-campo">Dirección Viento:</label>
                     <input
                             type="text"
                             id="viento-dir"
                             name="viento_dir"
+                            class="input-campo"
                             maxlength="30"
                             placeholder="Ej: NE, Levante"
                     >
                 </div>
                 <div>
-                    <label for="viento-nudos">Viento (nudos):</label>
+                    <label for="viento-nudos" class="label-campo">Viento (nudos):</label>
                     <input
                             type="number"
                             step="0.1"
                             id="viento-nudos"
                             name="viento_nudos"
+                            class="input-campo"
                             placeholder="Ej: 8.5"
                             min="0"
                             max="99.9"
@@ -115,10 +126,10 @@
                 </div>
             </div>
 
-            <div class="fila-doble">
+            <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label for="mar-estado">Estado de la Mar:</label>
-                    <select id="mar-estado" name="mar_estado">
+                    <label for="mar-estado" class="label-campo">Estado de la Mar:</label>
+                    <select id="mar-estado" name="mar_estado" class="input-campo">
                         <option value="">-- Selecciona --</option>
                         <option value="Calma">Calma</option>
                         <option value="Rizada">Rizada</option>
@@ -127,8 +138,8 @@
                     </select>
                 </div>
                 <div>
-                    <label for="marea-estado">Marea:</label>
-                    <select id="marea-estado" name="marea_estado">
+                    <label for="marea-estado" class="label-campo">Marea:</label>
+                    <select id="marea-estado" name="marea_estado" class="input-campo">
                         <option value="">-- Selecciona --</option>
                         <option value="Llenante">Llenante</option>
                         <option value="Vaciante">Vaciante</option>
@@ -137,11 +148,11 @@
                 </div>
             </div>
 
-            <div class="separador-seccion"></div>
+            <div class="border-t border-slate-700 my-4"></div>
 
             <!-- Registro cualitativo de especies -->
-            <label for="especie-id">Pez / Especie sacada:</label>
-            <select id="especie-id" name="especie_id">
+            <label for="especie-id" class="label-campo mt-0">Pez / Especie sacada:</label>
+            <select id="especie-id" name="especie_id" class="input-campo">
                 <option value="">-- Selecciona especie --</option>
                 <option value="1">Serrano</option>
                 <option value="2">Araña</option>
@@ -152,36 +163,37 @@
                 <option value="__nuevo__">➕ Añadir nueva especie...</option>
             </select>
 
-            <div id="nueva-especie-box" class="oculta campo-extensible">
+            <div id="nueva-especie-box" class="hidden mt-1.5">
                 <input
                         type="text"
                         id="nueva-especie-input"
                         name="nueva_especie"
+                        class="input-campo"
                         placeholder="Nombre de la nueva especie"
                 >
             </div>
 
             <!-- Selectores cualitativos: Actividad, Talla y Altura en la columna de agua -->
-            <div class="fila-triple grupo-cualitativo">
+            <div class="grid grid-cols-3 gap-2 mt-2.5">
                 <div>
-                    <label for="actividad">Actividad:</label>
-                    <select id="actividad" name="actividad">
+                    <label for="actividad" class="label-campo">Actividad:</label>
+                    <select id="actividad" name="actividad" class="input-campo">
                         <option value="Normal">Normal</option>
                         <option value="Poco">Poco</option>
                         <option value="Mucho">Mucho</option>
                     </select>
                 </div>
                 <div>
-                    <label for="talla">Talla:</label>
-                    <select id="talla" name="talla">
+                    <label for="talla" class="label-campo">Talla:</label>
+                    <select id="talla" name="talla" class="input-campo">
                         <option value="Mediano">Mediano</option>
                         <option value="Pequeño">Pequeño</option>
                         <option value="Grande">Grande</option>
                     </select>
                 </div>
                 <div>
-                    <label for="altura-fondo">Columna:</label>
-                    <select id="altura-fondo" name="altura_fondo">
+                    <label for="altura-fondo" class="label-campo">Columna:</label>
+                    <select id="altura-fondo" name="altura_fondo" class="input-campo">
                         <option value="Fondo">Fondo (a ras)</option>
                         <option value="Medio fondo">Medio fondo (1-2 m)</option>
                     </select>
@@ -189,22 +201,23 @@
             </div>
 
             <!-- Notas y cierre -->
-            <label for="notas">Notas rápidas:</label>
-            <textarea id="notas" name="notas" rows="2" placeholder="Corrientes, aparejo, sensaciones..."></textarea>
+            <label for="notas" class="label-campo">Notas rápidas:</label>
+            <textarea id="notas" name="notas" rows="2" class="input-campo" placeholder="Corrientes, aparejo, sensaciones..."></textarea>
 
             <button type="submit" class="btn-primario">💾 Guardar Tirada</button>
         </form>
     </section>
 
-    <section id="sec-punto" class="seccion oculta">
+    <section id="sec-punto" class="seccion hidden bg-mar-800 p-4 rounded-xl shadow-md border border-slate-700/50">
         <form id="form-punto">
-            <div class="fila-doble">
+            <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label for="nuevo-numero-sonda">Nº de Sonda:</label>
+                    <label for="nuevo-numero-sonda" class="label-campo mt-0">Nº de Sonda:</label>
                     <input
                             type="number"
                             id="nuevo-numero-sonda"
                             name="numero_sonda"
+                            class="input-campo"
                             placeholder="Ej: 15"
                             min="1"
                             inputmode="numeric"
@@ -212,12 +225,13 @@
                     >
                 </div>
                 <div>
-                    <label for="nuevo-profundidad">Profundidad (m):</label>
+                    <label for="nuevo-profundidad" class="label-campo mt-0">Profundidad (m):</label>
                     <input
                             type="number"
                             step="0.5"
                             id="nuevo-profundidad"
                             name="profundidad_m"
+                            class="input-campo"
                             placeholder="Ej: 32.5"
                             min="0"
                             max="9999.9"
@@ -226,14 +240,15 @@
                 </div>
             </div>
 
-            <div class="fila-doble">
+            <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                    <label for="nuevo-latitud">Latitud:</label>
+                    <label for="nuevo-latitud" class="label-campo">Latitud:</label>
                     <input
                             type="number"
                             step="any"
                             id="nuevo-latitud"
                             name="latitud"
+                            class="input-campo"
                             placeholder="43.3700000"
                             min="-90"
                             max="90"
@@ -242,12 +257,13 @@
                     >
                 </div>
                 <div>
-                    <label for="nuevo-longitud">Longitud:</label>
+                    <label for="nuevo-longitud" class="label-campo">Longitud:</label>
                     <input
                             type="number"
                             step="any"
                             id="nuevo-longitud"
                             name="longitud"
+                            class="input-campo"
                             placeholder="-8.4000000"
                             min="-180"
                             max="180"

@@ -10,7 +10,7 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 - [ ] **Connectar el frontend amb la BD (`frontend/js/app.js`):** carregar dinàmicament els `<select>` de punts de sonda, cebos i espècies des de l'API (eliminant les opcions fixes de `index.html`) i enviar els formularis amb missatges clars d'èxit o error.
 - [ ] **Alta ràpida de nous cebos i espècies (`__nuevo__`):** quan l'usuari seleccioni afegir un nou cebo (amb `es_natural`) o una nova espècie, crear-lo a la BD automàticament i actualitzar el desplegable.
 - [ ] **Múltiples espècies per tirada:** permetre afegir i treure més d'una espècie (amb la seva activitat, talla i columna d'aigua) dins d'una mateixa parada, aprofitant la relació `tirada_especies`.
-- [ ] **Pestanya d'Historial de tirades:** afegir la tercera pestanya a `index.html` aprofitant els estils `.tarjeta-captura` ja preparats a `style.css` per consultar, editar o eliminar registres recents.
+- [ ] **Pestanya d'Historial de tirades:** afegir la tercera pestanya a `index.html` amb targetes de captura en Tailwind CSS per consultar, editar o eliminar registres recents.
 - [ ] **Validació completa amb Docker i primera publicació a `main`:** provar l'arrencada des de zero amb `obrir-bitarec.bat` / `.command` i fusionar `dev` → `main` quan el flux complet funcioni.
 
 ## Prioritat alta (més valor a bord / dia a dia)
@@ -31,6 +31,7 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 
 ## Experiència d'usuari i disseny
 
+- [x] **Migrar els estils de `frontend/css/style.css` a Tailwind CSS:** substituïdes les classes personalitzades per Tailwind CSS v3 (`tailwind.config.js`, `tailwind-input.css`, `tailwind.css` compilat en local) i eliminat `style.css`.
 - [ ] **Coherència d'idioma:** unificar l'idioma de tota la interfície i missatges (actualment HTML/SQL en castellà i documentació en català).
 - [ ] **Mode alt contrast (ple sol):** interruptor entre tema fosc i tema clar d'alt contrast per llegir la pantalla còmodament sota llum solar directa.
 - [ ] **Entrada ultra ràpida a la barca:** recordar l'últim punt/cebo seleccionat en una mateixa jornada, botons grans adaptats a ús tàctil i resum ràpid abans de guardar.

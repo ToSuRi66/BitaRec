@@ -1,11 +1,11 @@
 function mostrarSeccion(seccion) {
     document.querySelectorAll('.seccion').forEach((el) => {
-        el.classList.add('oculta');
+        el.classList.add('hidden');
     });
 
     const target = document.getElementById(`sec-${seccion}`);
     if (target) {
-        target.classList.remove('oculta');
+        target.classList.remove('hidden');
     }
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -22,7 +22,7 @@ function configurarCampoExtensible(selectId, boxId, inputId) {
 
     select.addEventListener('change', () => {
         const esNuevo = select.value === '__nuevo__';
-        box.classList.toggle('oculta', !esNuevo);
+        box.classList.toggle('hidden', !esNuevo);
         input.required = esNuevo;
         if (!esNuevo) {
             input.value = '';

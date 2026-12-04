@@ -1,6 +1,6 @@
 # BitaRec
 
-Aplicació web mòbil de bitàcora de pesca per registrar ràpidament marques de sonda, tirades, condicions de deriva i meteorologia, cebos utilitzats i espècies capturades. Està construïda amb **HTML/CSS/JavaScript vanilla**, **Node.js 24**, **MariaDB 11.4**, **Apache** i **phpMyAdmin**, preparada per executar-se amb Docker tant en local com en un *homelab*.
+Aplicació web mòbil de bitàcora de pesca per registrar ràpidament marques de sonda, tirades, condicions de deriva i meteorologia, cebos utilitzats i espècies capturades. Està construïda amb **HTML5, Tailwind CSS, JavaScript vanilla**, **Node.js 24**, **MariaDB 11.4**, **Apache** i **phpMyAdmin**, preparada per executar-se amb Docker tant en local com en un *homelab*.
 
 ## Requisits previs
 
@@ -50,13 +50,23 @@ Tots els ports són configurables dins `.env` i eviten xocar amb ports habituals
 
 ## Estructura del projecte
 
-- `frontend/`: interfície web mòbil (`index.html`, `css/style.css`, `js/app.js`).
+- `frontend/`: interfície web mòbil (`index.html`, `css/tailwind.css`, `css/tailwind-input.css`, `js/app.js`).
+- `tailwind.config.js` / `package.json`: configuració i scripts per compilar Tailwind CSS en local (sense CDN).
 - `backend/`: servei Node.js preparat per a l'API REST.
 - `init-db/init.sql`: esquema relacional (`cebos`, `especies`, `puntos`, `tiradas`, `tirada_especies`) i dades inicials.
 - `docker-compose.yml`: orquestració dels contenidors amb *healthcheck* de MariaDB i xarxa aïllada `bitarec_net`.
 - `.env.example`: plantilla de variables d'entorn i ports.
 - `obrir-bitarec.bat` / `obrir-bitarec.command`: llançadors d'un sol clic per a Windows i Mac/Linux.
 - [TODO.md](TODO.md): full de ruta i tasques pendents.
+
+## Desenvolupament amb Tailwind CSS
+
+Els estils de Tailwind es compilen en local cap a `frontend/css/tailwind.css` (100% offline, sense dependre de CDN):
+```bash
+npm install
+npm run css:build   # Compila i minifica frontend/css/tailwind.css
+npm run css:watch   # Recompila automàticament mentre edites HTML/JS
+```
 
 ## Flux de branques Git
 
