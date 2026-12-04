@@ -54,6 +54,7 @@ const LABELS_COLUMNA = {
 
 let especiesTirada = [];
 let catalegEspecies = [];
+let catalegPunts = [];
 
 function escapeHtml(text) {
     const str = String(text ?? '');
@@ -559,6 +560,7 @@ async function carregarPunts(selectedId = null) {
 
     const previ = selectedId ?? select.value;
     const punts = await apiFetch('/puntos');
+    catalegPunts = punts;
 
     renderitzarLlistaPunts(punts);
     omplirSelectFiltre('filtre-punt', punts, 'Tots els punts', (p) => {
@@ -861,6 +863,144 @@ function setButtonLoading(btn, loading, loadingText, defaultText) {
     }
 }
 
+function obtenirPosicioGPS() {
+    return new Promise((resolve, reject) => {
+        if (!window.isSecureContext) {
+            reject(new Error('El GPS requereix obrir BitaRec per HTTPS (Tailscale Serve).'));
+            return;
+        }
+        if (!('geolocation' in navigator)) {
+            reject(new Error('Aquest navegador no suporta geolocalització GPS.'));
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                resolve({
+                    latitud: pos.coords.latitude,
+                    longitud: pos.coords.longitude,
+                    precisio: pos.coords.accuracy,
+                });
+            },
+            (err) => {
+                if (err.code === err.PERMISSION_DENIED) {
+                    reject(new Error('Has denegat el permís d\'ubicació al navegador.'));
+                } else if (err.code === err.POSITION_UNAVAILABLE) {
+                    reject(new Error('No s\'ha pogut detectar la posició GPS ara mateix.'));
+                } else if (err.code === err.TIMEOUT) {
+                    reject(new Error('S\'ha esgotat el temps esperant senyal GPS. Torna-ho a provar.'));
+                } else {
+                    reject(new Error('No s\'ha pogut obtenir la posició GPS.'));
+                }
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 12000,
+                maximumAge: 0,
+            }
+        );
+    });
+}
+
+function configurarBotoGPS() {
+    const btn = document.getElementById('btn-gps-actual');
+    const latInput = document.getElementById('nuevo-latitud');
+    const lonInput = document.getElementById('nuevo-longitud');
+    if (!btn || !latInput || !lonInput) return;
+
+    const textOriginal = btn.querySelector('span')?.textContent || 'GPS actual';
+
+    btn.addEventListener('click', async () => {
+        setButtonLoading(btn, true, 'Cercant GPS...', textOriginal);
+        try {
+            const { latitud, longitud, precisio } = await obtenirPosicioGPS();
+            latInput.value = latitud.toFixed(7);
+            lonInput.value = longitud.toFixed(7);
+            const precText = Number.isFinite(precisio) ? ` (±${Math.round(precisio)} m)` : '';
+            mostrarToast(`Posició GPS capturada${precText}.`, 'ok');
+        } catch (error) {
+            mostrarToast(error.message, 'error');
+        } finally {
+            setButtonLoading(btn, false, 'Cercant GPS...', textOriginal);
+        }
+    });
+}
+
+function configurarBotoMeteo() {
+    const btn = document.getElementById('btn-omplir-meteo');
+    if (!btn) return;
+
+    const textOriginal = btn.querySelector('span')?.textContent || 'Omplir meteo';
+
+    btn.addEventListener('click', async () => {
+        setButtonLoading(btn, true, 'Consultant...', textOriginal);
+
+        try {
+            let lat = null;
+            let lon = null;
+            let origen = '';
+
+            // 1. Si hi ha un punt de sonda seleccionat, fem servir les seves coordenades
+            const puntId = document.getElementById('punto-id')?.value;
+            if (puntId) {
+                const punt = catalegPunts.find((p) => String(p.id) === String(puntId));
+                if (punt) {
+                    lat = punt.latitud;
+                    lon = punt.longitud;
+                    origen = `Punt ${String(punt.numero_sonda).padStart(3, '0')}`;
+                }
+            }
+
+            // 2. Si no hi ha punt seleccionat, agafem la posició GPS actual del mòbil
+            if (lat === null || lon === null) {
+                setButtonLoading(btn, true, 'Cercant GPS...', textOriginal);
+                const pos = await obtenirPosicioGPS();
+                lat = pos.latitud;
+                lon = pos.longitud;
+                origen = 'GPS';
+                setButtonLoading(btn, true, 'Consultant...', textOriginal);
+            }
+
+            const meteo = await apiFetch(`/meteo?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
+
+            const vientoDirInput = document.getElementById('viento-dir');
+            const vientoNudosInput = document.getElementById('viento-nudos');
+            const marSelect = document.getElementById('mar-estado');
+
+            if (vientoDirInput && meteo.viento_dir) {
+                vientoDirInput.value = meteo.viento_dir;
+                vientoDirInput.dispatchEvent(new Event('input'));
+            }
+            if (vientoNudosInput && meteo.viento_nudos !== null) {
+                vientoNudosInput.value = String(meteo.viento_nudos);
+            }
+            if (marSelect && meteo.mar_estado) {
+                marSelect.value = meteo.mar_estado;
+            }
+
+            const detall = [];
+            if (meteo.viento_dir) {
+                detall.push(
+                    meteo.viento_nudos !== null
+                        ? `Vent ${meteo.viento_dir} (${meteo.viento_nudos} nus)`
+                        : `Vent ${meteo.viento_dir}`
+                );
+            }
+            if (meteo.mar_estado) {
+                detall.push(
+                    meteo.ola_m !== null ? `${meteo.mar_estado} (${meteo.ola_m} m)` : meteo.mar_estado
+                );
+            }
+
+            mostrarToast(`Meteo (${origen}): ${detall.join(' · ') || 'dades carregades'}.`, 'ok');
+        } catch (error) {
+            mostrarToast(error.message, 'error');
+        } finally {
+            setButtonLoading(btn, false, 'Consultant...', textOriginal);
+        }
+    });
+}
+
 function configurarFormulariPunt() {
     const form = document.getElementById('form-punto');
     const btn = document.getElementById('btn-guardar-punto');
@@ -1091,6 +1231,8 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarCampoExtensible('cebo-id', 'nuevo-cebo-box', 'nuevo-cebo-input');
     configurarCampoExtensible('especie-id', 'nueva-especie-box', 'nueva-especie-input');
     configurarFormulariPunt();
+    configurarBotoGPS();
+    configurarBotoMeteo();
     configurarFormulariTirada();
     configurarUltimesCondicions();
     carregarCatalegs();

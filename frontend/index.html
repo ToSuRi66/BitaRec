@@ -204,14 +204,22 @@
 
                 <!-- Targeta 2: Deriva i Meteorologia -->
                 <div class="card-nautica space-y-4">
-                    <h2 class="card-titol">
-                        <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/>
-                            <path d="M9.6 4.6A2 2 0 1 1 11 8H2"/>
-                            <path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
-                        </svg>
-                        <span>Deriva i condicions del mar</span>
-                    </h2>
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200 mb-4">
+                        <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900 flex items-center gap-2 min-w-0">
+                            <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/>
+                                <path d="M9.6 4.6A2 2 0 1 1 11 8H2"/>
+                                <path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
+                            </svg>
+                            <span class="truncate">Deriva i meteo</span>
+                        </h2>
+                        <button type="button" id="btn-omplir-meteo" class="btn-secundario whitespace-nowrap shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                            </svg>
+                            <span>Omplir meteo</span>
+                        </button>
+                    </div>
 
                     <!-- Rumb i Velocitat de deriva -->
                     <div class="grid grid-cols-2 gap-3.5">
@@ -467,13 +475,23 @@
 
             <!-- Formulari nou punt -->
             <form id="form-punto" class="card-nautica space-y-4">
-                <h2 class="card-titol">
-                    <svg class="w-5 h-5 text-llauto-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-                        <circle cx="12" cy="10" r="3"/>
-                    </svg>
-                    <span>Afegir nova marca</span>
-                </h2>
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200 mb-4">
+                    <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900 flex items-center gap-2 min-w-0">
+                        <svg class="w-5 h-5 text-llauto-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span class="truncate">Afegir nova marca</span>
+                    </h2>
+                    <button type="button" id="btn-gps-actual" class="btn-secundario whitespace-nowrap shrink-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+                            <circle cx="12" cy="12" r="7"/>
+                        </svg>
+                        <span>GPS actual</span>
+                    </button>
+                </div>
 
                 <div class="grid grid-cols-2 gap-3.5">
                     <div>

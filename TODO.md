@@ -1,22 +1,22 @@
 # Roadmap i llista de TODO — BitaRec
 
-Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.0 MVP**).
+Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.1**).
 
 ---
 
 ## P1 — Prioritat alta (valor immediat a bord)
 
 ### Connectivitat i seguretat mòbil
-- [ ] **Accés HTTPS via Tailscale (`tailscale serve`):** exposar `http://127.0.0.1:2222` amb HTTPS automàtic al tailnet (imprescindible per habilitar **GPS** i **PWA/offline** al mòbil) mantenint la convivència amb altres serveis de la LAN, i configurar credencials pròpies al `.env` del PC servidor.
+- [x] **Accés HTTPS via Tailscale (`tailscale serve`):** exposat `http://127.0.0.1:2222` amb HTTPS automàtic al tailnet (`https://beast-tosuri66.tail292308.ts.net/`), mantenint la convivència amb altres serveis de la LAN *(recordatori: canviar contrasenyes per defecte del `.env` local quan vulguis)*.
 - [ ] **Mode offline / PWA (alta mar sense cobertura):** *Service Worker*, manifest instal·lable i cua local (`IndexedDB` / `localStorage`) per registrar tirades quan caigui la cobertura/VPN i sincronitzar-les automàticament en recuperar connexió.
 
 ### Punts de sonda
-- [ ] **Captura automàtica de GPS a «Punts»:** botó per omplir latitud i longitud automàticament amb `navigator.geolocation` des del mòbil *(requereix HTTPS via Tailscale)*.
+- [x] **Captura automàtica de GPS a «Punts»:** botó «GPS actual» a `index.html` / `app.js` que omple latitud i longitud automàticament amb `navigator.geolocation` d'alta precisió (7 decimals) i mostra la precisió en metres.
 - [ ] **Gestió completa de punts de sonda:** poder editar una marca existent (profunditat/coordenades) i afegir `nombre` opcional (ex. *Pedra del Far*) i `tipo_fondo` (`Roca`, `Sorra`, `Posidònia`, `Mixt`, `Fang`) mitjançant migració automàtica a `migrate.js`.
 
 ### Captures i meteorologia
 - [x] **Entrada ultra ràpida a la barca:** botó «Mateixes condicions» (memòria de jornada a `localStorage`) que recorda l'últim punt, esquer, deriva, vent, mar i marea i els reomple amb un sol toc.
-- [ ] **Meteo marina automàtica:** botó a *Captura* per omplir vent, direcció i estat de la mar segons les coordenades del punt seleccionat (Open-Meteo Marine API), mantenint sempre l'edició manual.
+- [x] **Meteo marina automàtica:** endpoint `GET /api/meteo` (Open-Meteo Weather + Marine API) i botó «Omplir meteo» a *Captura* que usa les coordenades del punt seleccionat o del GPS actual per omplir vent, rosa dels vents i estat de la mar (sempre editables manualment).
 
 ---
 
