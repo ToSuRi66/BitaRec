@@ -6,7 +6,8 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 
 ## MVP — Primera versió funcional (abans de fusionar a `main`)
 
-- [ ] **API REST al backend (`backend/`):** muntar el servidor Node.js (Express + `mysql2` + CORS) connectat a MariaDB amb les variables d'entorn de Docker, incloent `GET /api/health` i endpoints CRUD per a `puntos`, `cebos`, `especies` i `tiradas`.
+- [ ] **API REST al backend (`backend/`) + `Dockerfile`:** muntar el servidor Node.js (Express + `mysql2`) connectat a MariaDB amb les variables d'entorn de Docker, incloent `GET /api/health` i endpoints CRUD per a `puntos`, `cebos`, `especies` i `tiradas`. Substituir `npm install && npm start` per un `Dockerfile` perquè el contenidor arrenqui ràpid i no depengui d'internet a cada reinici.
+- [ ] **Un sol port (`2222`) per a frontend i `/api`:** servir la interfície i l'API sota el mateix port (proxy d'Apache cap a `/api` o servint `frontend/` directament des de Node/Express) per fer crides relatives `/api/...` sense CORS ni conflictes amb Tailscale/HTTPS.
 - [ ] **Connectar el frontend amb la BD (`frontend/js/app.js`):** carregar dinàmicament els `<select>` de punts de sonda, cebos i espècies des de l'API (eliminant les opcions fixes de `index.html`) i enviar els formularis amb missatges clars d'èxit o error.
 - [ ] **Alta ràpida de nous cebos i espècies (`__nuevo__`):** quan l'usuari seleccioni afegir un nou cebo (amb `es_natural`) o una nova espècie, crear-lo a la BD automàticament i actualitzar el desplegable.
 - [ ] **Múltiples espècies per tirada:** permetre afegir i treure més d'una espècie (amb la seva activitat, talla i columna d'aigua) dins d'una mateixa parada, aprofitant la relació `tirada_especies`.
@@ -15,8 +16,10 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 
 ## Prioritat alta (més valor a bord / dia a dia)
 
+- [ ] **Accés HTTPS des del mòbil via Tailscale (`tailscale serve`):** exposar `http://127.0.0.1:2222` amb HTTPS automàtic al tailnet (requisit obligatori del navegador mòbil per habilitar **GPS** i **PWA/offline**) mantenint intacte l'accés LAN a altres projectes, i revisar credencials pròpies al `.env` del PC servidor.
+- [ ] **Mode offline / PWA (sense cobertura a alta mar):** *Service Worker* i cua local (`IndexedDB` / `localStorage`) per registrar tirades quan caigui la cobertura mòbil/VPN i sincronitzar-les automàticament en recuperar connexió.
 - [ ] **Polir la UI de Deriva i Meteo (pendents marcats a `index.html`):** substituir el camp de text lliure de `viento_dir` per un selector ràpid de rosa dels vents (`N`, `NE`, `E`, `SE`, `S`, `SO`, `O`, `NO`) i decidir si s'afegeix `peso_total_kg` al formulari.
-- [ ] **Captura automàtica de GPS a «Nuevo Punto»:** botó per omplir latitud i longitud automàticament amb `navigator.geolocation` des del mòbil.
+- [ ] **Captura automàtica de GPS a «Nuevo Punto»:** botó per omplir latitud i longitud automàticament amb `navigator.geolocation` des del mòbil (requereix HTTPS via Tailscale).
 - [ ] **Meteo marina automàtica (`.clima-box`):** botó per obtenir vent, direcció i estat de la mar segons coordenades (ex. Open-Meteo Marine API) mantenint sempre l'edició manual.
 - [ ] **Filtres i cerca a l'historial:** filtrar tirades per punt de sonda, espècie, cebo, direcció de vent/deriva o data per trobar ràpidament què funciona millor a cada marca.
 - [ ] **Gestió de punts de sonda:** llista per consultar, editar profunditat/coordenades i afegir un nom o descripció opcional a cada número de sonda.
@@ -27,7 +30,6 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 - [ ] **Estadístiques i patrons de pesca:** resum visual dels millors punts per espècie, rendiment per cebo (natural vs artificial), marea/vent més productius i activitat per columna d'aigua (`Fondo` vs `Medio fondo`).
 - [ ] **Mapa interactiu de marques:** mostrar els punts de sonda sobre un mapa (ex. Leaflet) amb resum ràpid de les últimes tirades de cada punt.
 - [ ] **Exportació i còpies de seguretat:** opció per exportar les dades en CSV/JSON o descarregar una còpia completa de la base de dades des de la pròpia app.
-- [ ] **Mode offline / PWA (sense cobertura a alta mar):** *Service Worker* i cua local (`IndexedDB` / `localStorage`) per registrar tirades sense connexió i sincronitzar-les quan el dispositiu torni a tenir xarxa.
 
 ## Experiència d'usuari i disseny
 
@@ -38,7 +40,6 @@ Full de ruta de tasques, millores i idees pendents per fer evolucionar la bitàc
 
 ## Tècnic, manteniment i qualitat
 
-- [ ] **Proxy d'Apache cap a `/api` (o servir el frontend des de Node):** servir frontend i API sota el mateix port per evitar configuracions de CORS i facilitar l'accés des del mòbil dins la xarxa local.
 - [ ] **Migracions incrementals de base de dades:** afegir un sistema senzill de migracions SQL al backend per actualitzar esquemes sense haver d'esborrar `./volums/mysql`.
 - [ ] **Validació i control d'errors al servidor:** validar rangs (coordenades, rumb `0–360`, velocitats positives) i gestionar duplicats (`numero_sonda`, `nombre` de cebo/espècie) amb respostes HTTP clares (`400`, `404`, `409`).
 - [ ] **Proves automatitzades de l'API:** script de tests bàsics (Node `node:test`) per validar creació de punts, tirades i integritat de claus foranes abans de cada pujada a `main`.
