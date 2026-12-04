@@ -1,283 +1,463 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="ca">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BitaRec - Bitácora de Pesca</title>
+    <title>BitaRec · Quadern de bitàcora</title>
+
+    <!-- Tipografia editorial germana de NeusiiReads (amb fallback local per a ús offline) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS compilat en local -->
     <link rel="stylesheet" href="./css/tailwind.css">
 </head>
-<body class="bg-mar-900 text-slate-50 font-sans antialiased p-3 max-w-[520px] mx-auto min-h-screen">
-<header class="text-center mb-4">
-    <h1 class="text-3xl font-bold text-mar-400 tracking-tight">⚓ BitaRec</h1>
-    <p class="text-sm text-slate-400 mt-0.5">Registro Rápido de Capturas</p>
-</header>
+<body class="bg-carta-100 text-abis-900 font-sans antialiased min-h-screen flex flex-col selection:bg-mar-100 selection:text-mar-700">
 
-<main>
-    <nav class="flex gap-1.5 mb-4">
-        <button type="button" class="tab-btn active" data-seccion="captura" onclick="mostrarSeccion('captura')">🎣 Captura</button>
-        <button type="button" class="tab-btn" data-seccion="punto" onclick="mostrarSeccion('punto')">📍 Nuevo Punto</button>
-    </nav>
-
-    <section id="sec-captura" class="seccion bg-mar-800 p-4 rounded-xl shadow-md border border-slate-700/50">
-        <form id="form-tirada">
-            <!-- Selector Punto Sonda -->
-            <label for="punto-id" class="label-campo mt-0">Nº Punto Sonda:</label>
-            <select id="punto-id" name="punto_id" class="input-campo" required>
-                <option value="">-- Selecciona punto de la sonda --</option>
-                <!-- Carga automatica desde BBDD -->
-                <option value="1">Punto 001</option>
-                <option value="2">Punto 002</option>
-                <option value="14">Punto 014</option>
-            </select>
-
-            <!--Hem de especificar a UI-->
-            <!-- Deriva y corrida del barco -->
-            <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                    <label for="rumbo-grados" class="label-campo">Rumbo (°):</label>
-                    <input
-                            type="number"
-                            id="rumbo-grados"
-                            name="rumbo_grados"
-                            class="input-campo"
-                            placeholder="Ej: 180"
-                            min="0"
-                            max="360"
-                            inputmode="numeric"
-                    >
+    <!-- Barra de navegació superior -->
+    <header class="sticky top-0 z-30 bg-carta-50/95 backdrop-blur-sm border-b border-carta-300/80">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <button type="button" id="brand-home-btn" class="flex items-center gap-3 group text-left cursor-pointer">
+                <span class="w-9 h-9 rounded-xl bg-mar-600 text-carta-50 flex items-center justify-center shadow-sm group-hover:bg-mar-700 transition-colors shrink-0">
+                    <!-- Icona d'àncora nàutica -->
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="5" r="2.2"/>
+                        <line x1="12" y1="7.2" x2="12" y2="21"/>
+                        <path d="M5 13H2a10 10 0 0 0 20 0h-3"/>
+                        <line x1="8" y1="11" x2="16" y2="11"/>
+                    </svg>
+                </span>
+                <div class="leading-tight">
+                    <span class="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-abis-900 block">BitaRec</span>
+                    <span class="text-[10px] uppercase tracking-[0.18em] text-abis-400 hidden sm:block">Quadern de bitàcora</span>
                 </div>
-                <div>
-                    <label for="velocidad-nudos" class="label-campo">Velocidad (nudos):</label>
-                    <input
-                            type="number"
-                            step="0.1"
-                            id="velocidad-nudos"
-                            name="velocidad_nudos"
-                            class="input-campo"
-                            placeholder="Ej: 1.2"
-                            min="0"
-                            max="99.9"
-                            inputmode="decimal"
-                    >
-                </div>
+            </button>
+
+            <nav class="flex items-center gap-1 sm:gap-2" aria-label="Navegació principal">
+                <button type="button" class="nav-pill active" data-seccion="captura">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                    </svg>
+                    <span>Captura</span>
+                </button>
+                <button type="button" class="nav-pill" data-seccion="punto">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                        <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    <span>Punts</span>
+                </button>
+                <a href="/api/backup?download=1"
+                   title="Descarregar còpia de seguretat en JSON"
+                   class="nav-pill"
+                   aria-label="Descarregar còpia de seguretat">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span class="hidden sm:inline">Còpia</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contingut principal -->
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ======================================================= -->
+        <!-- SECCIÓ 1: REGISTRE DE CAPTURA / TIRADA                  -->
+        <!-- ======================================================= -->
+        <section id="sec-captura" class="seccion">
+            <div class="mb-6">
+                <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Nova entrada a la bitàcora</p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Registrar una tirada</h1>
             </div>
 
-            <!-- Catálogo de Cebos (extensible) -->
-            <label for="cebo-id" class="label-campo">Cebo utilizado:</label>
-            <select id="cebo-id" name="cebo_id" class="input-campo" required>
-                <option value="">-- Selecciona cebo o mezcla --</option>
-                <option value="1">Gamba</option>
-                <option value="2">Calamar</option>
-                <option value="3">Gamba / Calamar</option>
-                <option value="4">Sardina</option>
-                <option value="5">Coreano</option>
-                <option value="6">Vinilo</option>
-                <option value="__nuevo__">➕ Añadir nuevo cebo...</option>
-            </select>
+            <form id="form-tirada" class="space-y-5">
 
-            <!-- Desplegable para nuevo cebo con indicador natural/artificial -->
-            <div id="nuevo-cebo-box" class="hidden mt-1.5 space-y-2">
-                <input
-                        type="text"
-                        id="nuevo-cebo-input"
-                        name="nuevo_cebo"
-                        class="input-campo"
-                        placeholder="Nombre del nuevo cebo o mezcla"
-                >
-                <label class="flex items-center gap-2 cursor-pointer text-sm text-slate-200 select-none">
-                    <input
-                            type="checkbox"
-                            id="nuevo-cebo-natural"
-                            name="es_natural"
-                            class="w-4 h-4 rounded accent-sky-500 cursor-pointer"
-                            checked
-                    >
-                    <span>¿Es cebo natural?</span>
-                </label>
+                <!-- Targeta 1: Punt de sonda i Esquer -->
+                <div class="card-nautica space-y-4">
+                    <h2 class="card-titol">
+                        <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                        </svg>
+                        <span>Marca de sonda i esquer</span>
+                    </h2>
+
+                    <!-- Selector Punt de Sonda -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label for="punto-id" class="text-sm font-medium text-abis-700">
+                                Nº Punt de Sonda <span class="text-boia-600">*</span>
+                            </label>
+                            <button type="button" id="btn-anar-nou-punt" class="hidden btn-secundario">
+                                + Afegir primer punt
+                            </button>
+                        </div>
+                        <select id="punto-id" name="punto_id" class="input-campo tabular-nums" required>
+                            <option value="">Carregant punts de sonda...</option>
+                        </select>
+                    </div>
+
+                    <!-- Catàleg d'esquers -->
+                    <div>
+                        <label for="cebo-id" class="label-campo">
+                            Esquer utilitzat <span class="text-boia-600">*</span>
+                        </label>
+                        <select id="cebo-id" name="cebo_id" class="input-campo" required>
+                            <option value="">Carregant esquers...</option>
+                        </select>
+
+                        <!-- Caixa extensible per a nou esquer -->
+                        <div id="nuevo-cebo-box" class="hidden mt-3 p-3.5 rounded-xl bg-mar-50/70 border border-mar-200/80 space-y-2.5">
+                            <input
+                                    type="text"
+                                    id="nuevo-cebo-input"
+                                    name="nuevo_cebo"
+                                    class="input-campo bg-carta-50"
+                                    maxlength="60"
+                                    placeholder="Nom del nou esquer o mescla (ex: Popet, Tita...)"
+                            >
+                            <label class="flex items-center gap-2 cursor-pointer text-sm text-abis-700 select-none">
+                                <input
+                                        type="checkbox"
+                                        id="nuevo-cebo-natural"
+                                        name="es_natural"
+                                        class="w-4 h-4 rounded accent-mar-600 cursor-pointer"
+                                        checked
+                                >
+                                <span>És esquer natural?</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Targeta 2: Deriva i Meteorologia -->
+                <div class="card-nautica space-y-4">
+                    <h2 class="card-titol">
+                        <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/>
+                            <path d="M9.6 4.6A2 2 0 1 1 11 8H2"/>
+                            <path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
+                        </svg>
+                        <span>Deriva i condicions del mar</span>
+                    </h2>
+
+                    <!-- Rumb i Velocitat de deriva -->
+                    <div class="grid grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="rumbo-grados" class="label-campo">Rumb (°)</label>
+                            <input
+                                    type="number"
+                                    id="rumbo-grados"
+                                    name="rumbo_grados"
+                                    class="input-campo tabular-nums"
+                                    placeholder="Ex: 180"
+                                    min="0"
+                                    max="360"
+                                    inputmode="numeric"
+                            >
+                        </div>
+                        <div>
+                            <label for="velocidad-nudos" class="label-campo">Deriva (nusos)</label>
+                            <input
+                                    type="number"
+                                    step="0.1"
+                                    id="velocidad-nudos"
+                                    name="velocidad_nudos"
+                                    class="input-campo tabular-nums"
+                                    placeholder="Ex: 1.2"
+                                    min="0"
+                                    max="99.9"
+                                    inputmode="decimal"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Rosa dels vents tàctil + camp lliure + intensitat -->
+                    <div class="space-y-2.5">
+                        <div class="grid grid-cols-2 gap-3.5">
+                            <div>
+                                <label for="viento-dir" class="label-campo">Direcció del vent</label>
+                                <input
+                                        type="text"
+                                        id="viento-dir"
+                                        name="viento_dir"
+                                        class="input-campo"
+                                        maxlength="30"
+                                        placeholder="Ex: NE, Llevant"
+                                >
+                            </div>
+                            <div>
+                                <label for="viento-nudos" class="label-campo">Vent (nusos)</label>
+                                <input
+                                        type="number"
+                                        step="0.1"
+                                        id="viento-nudos"
+                                        name="viento_nudos"
+                                        class="input-campo tabular-nums"
+                                        placeholder="Ex: 8.5"
+                                        min="0"
+                                        max="99.9"
+                                        inputmode="decimal"
+                                >
+                            </div>
+                        </div>
+
+                        <div id="rosa-vents" class="flex flex-wrap gap-1.5" role="group" aria-label="Selector ràpid de direcció del vent">
+                            <button type="button" class="chip-opcio" data-vent="N">N</button>
+                            <button type="button" class="chip-opcio" data-vent="NE">NE</button>
+                            <button type="button" class="chip-opcio" data-vent="E">E</button>
+                            <button type="button" class="chip-opcio" data-vent="SE">SE</button>
+                            <button type="button" class="chip-opcio" data-vent="S">S</button>
+                            <button type="button" class="chip-opcio" data-vent="SO">SO</button>
+                            <button type="button" class="chip-opcio" data-vent="O">O</button>
+                            <button type="button" class="chip-opcio" data-vent="NO">NO</button>
+                            <button type="button" class="chip-opcio" data-vent="Calma">Calma</button>
+                        </div>
+                    </div>
+
+                    <!-- Estat de la mar i Marea -->
+                    <div class="grid grid-cols-2 gap-3.5 pt-1">
+                        <div>
+                            <label for="mar-estado" class="label-campo">Estat de la mar</label>
+                            <select id="mar-estado" name="mar_estado" class="input-campo">
+                                <option value="">-- Selecciona --</option>
+                                <option value="Calma">Calma</option>
+                                <option value="Arrissada">Arrissada</option>
+                                <option value="Marejol">Marejol</option>
+                                <option value="Marejada">Marejada</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="marea-estado" class="label-campo">Marea</label>
+                            <select id="marea-estado" name="marea_estado" class="input-campo">
+                                <option value="">-- Selecciona --</option>
+                                <option value="Pujant">Pujant</option>
+                                <option value="Baixant">Baixant</option>
+                                <option value="Aturada">Aturada</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Targeta 3: Captura i Observacions -->
+                <div class="card-nautica space-y-4">
+                    <h2 class="card-titol">
+                        <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/>
+                            <path d="M18 12v.5"/>
+                            <path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/>
+                            <path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/>
+                        </svg>
+                        <span>Captura i notes de la parada</span>
+                    </h2>
+
+                    <!-- Selector d'espècie -->
+                    <div>
+                        <label for="especie-id" class="label-campo">Peix / Espècie capturada</label>
+                        <select id="especie-id" name="especie_id" class="input-campo">
+                            <option value="">Carregant espècies...</option>
+                        </select>
+
+                        <div id="nueva-especie-box" class="hidden mt-3 p-3.5 rounded-xl bg-mar-50/70 border border-mar-200/80">
+                            <input
+                                    type="text"
+                                    id="nueva-especie-input"
+                                    name="nueva_especie"
+                                    class="input-campo bg-carta-50"
+                                    maxlength="60"
+                                    placeholder="Nom de la nova espècie (ex: Pagre, Déntol...)"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Botons tàctils: Activitat, Talla i Columna d'aigua -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+                        <div>
+                            <span class="label-campo">Activitat</span>
+                            <input type="hidden" id="actividad" name="actividad" value="Normal">
+                            <div class="grid grid-cols-3 gap-1.5" data-pill-group="actividad">
+                                <button type="button" class="chip-opcio text-center" data-value="Poco">Poc</button>
+                                <button type="button" class="chip-opcio active text-center" data-value="Normal">Normal</button>
+                                <button type="button" class="chip-opcio text-center" data-value="Mucho">Molt</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="label-campo">Talla</span>
+                            <input type="hidden" id="talla" name="talla" value="Mediano">
+                            <div class="grid grid-cols-3 gap-1.5" data-pill-group="talla">
+                                <button type="button" class="chip-opcio text-center" data-value="Pequeño">Petit</button>
+                                <button type="button" class="chip-opcio active text-center" data-value="Mediano">Mitjà</button>
+                                <button type="button" class="chip-opcio text-center" data-value="Grande">Gran</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="label-campo">Columna d'aigua</span>
+                            <input type="hidden" id="altura-fondo" name="altura_fondo" value="Fondo">
+                            <div class="grid grid-cols-2 gap-1.5" data-pill-group="altura-fondo">
+                                <button type="button" class="chip-opcio active text-center" data-value="Fondo">Fons</button>
+                                <button type="button" class="chip-opcio text-center" data-value="Medio fondo">Mig fons</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notes de quadern -->
+                    <div class="pt-1">
+                        <label for="notas" class="label-campo">Notes ràpides</label>
+                        <textarea id="notas"
+                                  name="notas"
+                                  rows="3"
+                                  class="input-campo leading-relaxed"
+                                  placeholder="Corrents, aparell, picades fallades, sensacions..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Botó principal -->
+                <div class="pt-1">
+                    <button type="submit" id="btn-guardar-tirada" class="btn-primario">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                            <polyline points="17 21 17 13 7 13 7 21"/>
+                            <polyline points="7 3 7 8 15 8"/>
+                        </svg>
+                        <span>Guardar tirada a la bitàcora</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- SECCIÓ 2: PUNTS DE SONDA (CREAR + CONSULTAR MARQUES)    -->
+        <!-- ======================================================= -->
+        <section id="sec-punto" class="seccion hidden space-y-6">
+            <div>
+                <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Cartografia de marques</p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Punts de sonda</h1>
             </div>
 
-            <!--Aclarir UI-->
-            <!-- Condiciones Meteo estructuradas -->
-            <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                    <label for="viento-dir" class="label-campo">Dirección Viento:</label>
-                    <input
-                            type="text"
-                            id="viento-dir"
-                            name="viento_dir"
-                            class="input-campo"
-                            maxlength="30"
-                            placeholder="Ej: NE, Levante"
-                    >
-                </div>
-                <div>
-                    <label for="viento-nudos" class="label-campo">Viento (nudos):</label>
-                    <input
-                            type="number"
-                            step="0.1"
-                            id="viento-nudos"
-                            name="viento_nudos"
-                            class="input-campo"
-                            placeholder="Ej: 8.5"
-                            min="0"
-                            max="99.9"
-                            inputmode="decimal"
-                    >
-                </div>
-            </div>
+            <!-- Formulari nou punt -->
+            <form id="form-punto" class="card-nautica space-y-4">
+                <h2 class="card-titol">
+                    <svg class="w-5 h-5 text-llauto-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                        <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    <span>Afegir nova marca</span>
+                </h2>
 
-            <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                    <label for="mar-estado" class="label-campo">Estado de la Mar:</label>
-                    <select id="mar-estado" name="mar_estado" class="input-campo">
-                        <option value="">-- Selecciona --</option>
-                        <option value="Calma">Calma</option>
-                        <option value="Rizada">Rizada</option>
-                        <option value="Marejadilla">Marejadilla</option>
-                        <option value="Marejada">Marejada</option>
-                    </select>
+                <div class="grid grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="nuevo-numero-sonda" class="label-campo">
+                            Nº de Sonda <span class="text-boia-600">*</span>
+                        </label>
+                        <input
+                                type="number"
+                                id="nuevo-numero-sonda"
+                                name="numero_sonda"
+                                class="input-campo tabular-nums"
+                                placeholder="Ex: 15"
+                                min="1"
+                                inputmode="numeric"
+                                required
+                        >
+                    </div>
+                    <div>
+                        <label for="nuevo-profundidad" class="label-campo">Profunditat (m)</label>
+                        <input
+                                type="number"
+                                step="0.5"
+                                id="nuevo-profundidad"
+                                name="profundidad_m"
+                                class="input-campo tabular-nums"
+                                placeholder="Ex: 32.5"
+                                min="0"
+                                max="9999.9"
+                                inputmode="decimal"
+                        >
+                    </div>
                 </div>
-                <div>
-                    <label for="marea-estado" class="label-campo">Marea:</label>
-                    <select id="marea-estado" name="marea_estado" class="input-campo">
-                        <option value="">-- Selecciona --</option>
-                        <option value="Llenante">Llenante</option>
-                        <option value="Vaciante">Vaciante</option>
-                        <option value="Parada">Parada</option>
-                    </select>
+
+                <div class="grid grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="nuevo-latitud" class="label-campo">
+                            Latitud <span class="text-boia-600">*</span>
+                        </label>
+                        <input
+                                type="number"
+                                step="any"
+                                id="nuevo-latitud"
+                                name="latitud"
+                                class="input-campo tabular-nums"
+                                placeholder="39.5696000"
+                                min="-90"
+                                max="90"
+                                inputmode="decimal"
+                                required
+                        >
+                    </div>
+                    <div>
+                        <label for="nuevo-longitud" class="label-campo">
+                            Longitud <span class="text-boia-600">*</span>
+                        </label>
+                        <input
+                                type="number"
+                                step="any"
+                                id="nuevo-longitud"
+                                name="longitud"
+                                class="input-campo tabular-nums"
+                                placeholder="2.6502000"
+                                min="-180"
+                                max="180"
+                                inputmode="decimal"
+                                required
+                        >
+                    </div>
                 </div>
-            </div>
 
-            <div class="border-t border-slate-700 my-4"></div>
-
-            <!-- Registro cualitativo de especies -->
-            <label for="especie-id" class="label-campo mt-0">Pez / Especie sacada:</label>
-            <select id="especie-id" name="especie_id" class="input-campo">
-                <option value="">-- Selecciona especie --</option>
-                <option value="1">Serrano</option>
-                <option value="2">Araña</option>
-                <option value="3">Doncella</option>
-                <option value="4">Sargo</option>
-                <option value="5">Pajel</option>
-                <option value="6">Dorada</option>
-                <option value="__nuevo__">➕ Añadir nueva especie...</option>
-            </select>
-
-            <div id="nueva-especie-box" class="hidden mt-1.5">
-                <input
-                        type="text"
-                        id="nueva-especie-input"
-                        name="nueva_especie"
-                        class="input-campo"
-                        placeholder="Nombre de la nueva especie"
-                >
-            </div>
-
-            <!-- Selectores cualitativos: Actividad, Talla y Altura en la columna de agua -->
-            <div class="grid grid-cols-3 gap-2 mt-2.5">
-                <div>
-                    <label for="actividad" class="label-campo">Actividad:</label>
-                    <select id="actividad" name="actividad" class="input-campo">
-                        <option value="Normal">Normal</option>
-                        <option value="Poco">Poco</option>
-                        <option value="Mucho">Mucho</option>
-                    </select>
+                <div class="pt-1">
+                    <button type="submit" id="btn-guardar-punto" class="btn-primario">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>Guardar marca de sonda</span>
+                    </button>
                 </div>
-                <div>
-                    <label for="talla" class="label-campo">Talla:</label>
-                    <select id="talla" name="talla" class="input-campo">
-                        <option value="Mediano">Mediano</option>
-                        <option value="Pequeño">Pequeño</option>
-                        <option value="Grande">Grande</option>
-                    </select>
+            </form>
+
+            <!-- Llista de marques guardades -->
+            <div class="card-nautica">
+                <div class="flex items-center justify-between pb-3 border-b border-carta-200 mb-4">
+                    <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900">Marques registrades</h2>
+                    <span id="comptador-punts" class="text-xs font-medium px-2.5 py-1 rounded-full bg-mar-50 text-mar-700 border border-mar-200/80 tabular-nums">0 punts</span>
                 </div>
-                <div>
-                    <label for="altura-fondo" class="label-campo">Columna:</label>
-                    <select id="altura-fondo" name="altura_fondo" class="input-campo">
-                        <option value="Fondo">Fondo (a ras)</option>
-                        <option value="Medio fondo">Medio fondo (1-2 m)</option>
-                    </select>
+                <div id="llista-punts" class="space-y-2.5">
+                    <p class="text-sm text-abis-400 italic">Carregant marques...</p>
                 </div>
             </div>
+        </section>
+    </main>
 
-            <!-- Notas y cierre -->
-            <label for="notas" class="label-campo">Notas rápidas:</label>
-            <textarea id="notas" name="notas" rows="2" class="input-campo" placeholder="Corrientes, aparejo, sensaciones..."></textarea>
+    <!-- Peu de pàgina discret i mariner -->
+    <footer class="border-t border-carta-300/70 bg-carta-50/70 mt-10">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-1.5 text-xs text-abis-400">
+            <p class="font-serif italic text-sm text-abis-500">BitaRec — Cada sortida deixa la seva marca.</p>
+            <p>Dades guardades en local (MariaDB)</p>
+        </div>
+    </footer>
 
-            <button type="submit" class="btn-primario">💾 Guardar Tirada</button>
-        </form>
-    </section>
+    <!-- Contenidor de notificacions flotants (toasts) -->
+    <div id="toast-container"
+         class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"
+         aria-live="polite"
+         aria-atomic="true"></div>
 
-    <section id="sec-punto" class="seccion hidden bg-mar-800 p-4 rounded-xl shadow-md border border-slate-700/50">
-        <form id="form-punto">
-            <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                    <label for="nuevo-numero-sonda" class="label-campo mt-0">Nº de Sonda:</label>
-                    <input
-                            type="number"
-                            id="nuevo-numero-sonda"
-                            name="numero_sonda"
-                            class="input-campo"
-                            placeholder="Ej: 15"
-                            min="1"
-                            inputmode="numeric"
-                            required
-                    >
-                </div>
-                <div>
-                    <label for="nuevo-profundidad" class="label-campo mt-0">Profundidad (m):</label>
-                    <input
-                            type="number"
-                            step="0.5"
-                            id="nuevo-profundidad"
-                            name="profundidad_m"
-                            class="input-campo"
-                            placeholder="Ej: 32.5"
-                            min="0"
-                            max="9999.9"
-                            inputmode="decimal"
-                    >
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                    <label for="nuevo-latitud" class="label-campo">Latitud:</label>
-                    <input
-                            type="number"
-                            step="any"
-                            id="nuevo-latitud"
-                            name="latitud"
-                            class="input-campo"
-                            placeholder="43.3700000"
-                            min="-90"
-                            max="90"
-                            inputmode="decimal"
-                            required
-                    >
-                </div>
-                <div>
-                    <label for="nuevo-longitud" class="label-campo">Longitud:</label>
-                    <input
-                            type="number"
-                            step="any"
-                            id="nuevo-longitud"
-                            name="longitud"
-                            class="input-campo"
-                            placeholder="-8.4000000"
-                            min="-180"
-                            max="180"
-                            inputmode="decimal"
-                            required
-                    >
-                </div>
-            </div>
-
-            <button type="submit" class="btn-primario">📍 Guardar Marca de Sonda</button>
-        </form>
-    </section>
-</main>
-
-<script src="./js/app.js"></script>
+    <script src="./js/app.js"></script>
 </body>
 </html>

@@ -2,28 +2,68 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fons artesanal de carta nàutica mediterrània */
+body {
+    background-color: #F4F7FA;
+    background-image:
+        radial-gradient(rgba(20, 85, 128, 0.055) 1px, transparent 0),
+        linear-gradient(180deg, rgba(252, 253, 254, 0.75) 0%, rgba(244, 247, 250, 1) 280px);
+    background-size: 24px 24px, 100% 100%;
+}
+
+@keyframes toastIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.toast-enter {
+    animation: toastIn 0.2s ease-out forwards;
+}
+
 @layer components {
-    .tab-btn {
-        @apply flex-1 py-3 px-2 bg-mar-800 text-slate-400 border border-mar-700 rounded-lg font-bold text-sm cursor-pointer transition-colors hover:text-slate-200;
+    .nav-pill {
+        @apply inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-abis-500 hover:text-abis-900 hover:bg-carta-200/70 transition-colors cursor-pointer;
     }
 
-    .tab-btn.active {
-        @apply bg-mar-600 text-white border-mar-400 shadow-sm;
+    .nav-pill.active {
+        @apply bg-mar-50 text-mar-700 font-semibold ring-1 ring-mar-200/80;
+    }
+
+    .card-nautica {
+        @apply bg-carta-50 border border-carta-300/90 rounded-2xl p-5 sm:p-6 shadow-sm;
+    }
+
+    .card-titol {
+        @apply font-serif text-lg sm:text-xl font-semibold text-abis-900 pb-3 border-b border-carta-200 mb-4 flex items-center gap-2;
     }
 
     .label-campo {
-        @apply block mt-3 mb-1 text-sm text-slate-300;
+        @apply block text-sm font-medium text-abis-700 mb-1.5;
     }
 
     .input-campo {
-        @apply w-full p-3 bg-mar-900 border border-mar-700 rounded-lg text-slate-50 text-base placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-mar-400 focus:border-mar-400 transition-colors;
+        @apply w-full px-3.5 py-2.5 text-sm sm:text-base bg-carta-100 border border-carta-300 rounded-xl text-abis-900 placeholder:text-abis-400 focus:outline-none focus:ring-2 focus:ring-mar-600/25 focus:border-mar-600 transition-colors;
+    }
+
+    .chip-opcio {
+        @apply px-2.5 py-1.5 rounded-lg text-xs font-medium border border-carta-300 bg-carta-100 text-abis-700 hover:bg-mar-50 hover:border-mar-200 hover:text-mar-700 transition-colors cursor-pointer select-none;
+    }
+
+    .chip-opcio.active {
+        @apply bg-mar-600 text-carta-50 border-mar-600 shadow-sm hover:bg-mar-700 hover:text-carta-50;
     }
 
     .btn-primario {
-        @apply w-full mt-5 py-3.5 px-4 bg-mar-600 hover:bg-sky-500 active:bg-mar-500 text-white rounded-lg text-lg font-bold cursor-pointer shadow-lg shadow-sky-600/30 transition-colors;
+        @apply w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-mar-600 hover:bg-mar-700 active:bg-mar-700 disabled:opacity-60 disabled:cursor-not-allowed text-carta-50 text-base font-semibold shadow-sm transition-colors cursor-pointer;
     }
 
     .btn-secundario {
-        @apply bg-mar-700 hover:bg-slate-600 text-white px-3 py-2 rounded-md text-xs font-medium cursor-pointer transition-colors;
+        @apply inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-carta-300 bg-carta-100 hover:bg-carta-200 text-abis-700 text-xs font-medium transition-colors cursor-pointer;
     }
 }
