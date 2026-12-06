@@ -30,6 +30,9 @@
         })();
     </script>
 
+    <!-- Leaflet per al mapa interactiu de marques (amb degradació neta offline) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
     <!-- Tailwind CSS compilat en local -->
     <link rel="stylesheet" href="./css/tailwind.css">
 </head>
@@ -78,27 +81,35 @@
                 </div>
             </div>
 
-            <nav class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2" aria-label="Navegació principal">
+            <nav class="grid grid-cols-4 sm:flex sm:items-center gap-1 sm:gap-2" aria-label="Navegació principal">
                 <button type="button" class="nav-pill active" data-seccion="captura">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 20h9"/>
                         <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
                     </svg>
                     <span>Captura</span>
                 </button>
                 <button type="button" class="nav-pill" data-seccion="historial">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"/>
                         <polyline points="12 7 12 12 15.5 14"/>
                     </svg>
                     <span>Bitàcora</span>
                 </button>
                 <button type="button" class="nav-pill" data-seccion="punto">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
                         <circle cx="12" cy="10" r="3"/>
                     </svg>
                     <span>Punts</span>
+                </button>
+                <button type="button" class="nav-pill" data-seccion="estadistiques">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="20" x2="18" y2="10"/>
+                        <line x1="12" y1="20" x2="12" y2="4"/>
+                        <line x1="6" y1="20" x2="6" y2="14"/>
+                    </svg>
+                    <span>Stats</span>
                 </button>
                 <button type="button"
                         data-tema-toggle
@@ -201,6 +212,8 @@
                         <select id="punto-id" name="punto_id" class="input-campo tabular-nums" required>
                             <option value="">Carregant punts...</option>
                         </select>
+                        <!-- Mini-resum històric intel·ligent del punt seleccionat -->
+                        <div id="resum-punt-captura" class="hidden mt-2.5 p-3 rounded-xl bg-mar-50/70 border border-mar-200/80 text-xs space-y-1.5"></div>
                     </div>
 
                     <!-- Data i hora de la tirada (per defecte ara, editable) -->
@@ -537,15 +550,70 @@
         </section>
 
         <!-- ======================================================= -->
-        <!-- SECCIÓ 3: PUNTS DE SONDA (CREAR + CONSULTAR MARQUES)    -->
+        <!-- SECCIÓ 3: PUNTS DE SONDA (MAPA + LLISTA + FORMULARI)    -->
         <!-- ======================================================= -->
         <section id="sec-punto" class="seccion hidden space-y-6">
-            <div>
-                <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Cartografia de marques</p>
-                <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Punts de sonda</h1>
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Cartografia de marques</p>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Punts de sonda</h1>
+                </div>
+                <button type="button" id="btn-saltar-form-punt" class="btn-secundario">
+                    + Nova marca
+                </button>
             </div>
 
-            <!-- Formulari nou punt -->
+            <!-- Mapa interactiu sincronitzat amb la llista -->
+            <div id="card-mapa-punts" class="card-nautica space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-carta-200">
+                    <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+                            <line x1="9" y1="3" x2="9" y2="18"/>
+                            <line x1="15" y1="6" x2="15" y2="21"/>
+                        </svg>
+                        <span>Mapa de marques</span>
+                    </h2>
+                    <div class="flex items-center gap-1.5">
+                        <div class="inline-flex rounded-xl border border-carta-300 bg-carta-100 p-0.5" role="group" aria-label="Capa del mapa">
+                            <button type="button" class="chip-opcio active border-0 px-2 py-1 text-[11px]" data-capa-mapa="nautica">Carta</button>
+                            <button type="button" class="chip-opcio border-0 px-2 py-1 text-[11px]" data-capa-mapa="satellit">Satèl·lit</button>
+                        </div>
+                        <button type="button" id="btn-marcar-mapa" class="btn-secundario whitespace-nowrap" title="Toca el mapa per omplir latitud i longitud">
+                            Marcar
+                        </button>
+                    </div>
+                </div>
+
+                <p id="avis-marcar-mapa" class="hidden text-xs text-mar-700 bg-mar-50 border border-mar-200/80 rounded-xl px-3 py-2">
+                    Toca qualsevol punt del mapa per omplir automàticament la latitud i longitud al formulari.
+                </p>
+
+                <div id="mapa-punts" class="h-72 sm:h-80 w-full rounded-xl overflow-hidden border border-carta-300"></div>
+
+                <p id="mapa-offline-avis" class="hidden text-xs text-abis-400 italic">
+                    Mapa no disponible sense connexió. La llista de marques continua totalment operativa.
+                </p>
+            </div>
+
+            <!-- Llista de marques guardades (filtrada i compacta en fer zoom al mapa) -->
+            <div class="card-nautica">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-carta-200 mb-3">
+                    <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900">Marques registrades</h2>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-veure-tots-punts" class="hidden btn-secundario">
+                            Veure tots
+                        </button>
+                        <span id="comptador-punts" class="text-xs font-medium px-2.5 py-1 rounded-full bg-mar-50 text-mar-700 border border-mar-200/80 tabular-nums">0 punts</span>
+                    </div>
+                </div>
+                <p id="info-filtre-mapa" class="hidden text-xs text-mar-700 mb-3"></p>
+                <div id="llista-punts" class="space-y-2.5">
+                    <p class="text-sm text-abis-400 italic">Carregant marques...</p>
+                </div>
+            </div>
+
+            <!-- Formulari nou punt / editar punt -->
             <form id="form-punto" class="card-nautica space-y-4">
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200 mb-4">
                     <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900 flex items-center gap-2 min-w-0">
@@ -672,15 +740,20 @@
                     </button>
                 </div>
             </form>
+        </section>
 
-            <!-- Llista de marques guardades -->
-            <div class="card-nautica">
-                <div class="flex items-center justify-between pb-3 border-b border-carta-200 mb-4">
-                    <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900">Marques registrades</h2>
-                    <span id="comptador-punts" class="text-xs font-medium px-2.5 py-1 rounded-full bg-mar-50 text-mar-700 border border-mar-200/80 tabular-nums">0 punts</span>
-                </div>
-                <div id="llista-punts" class="space-y-2.5">
-                    <p class="text-sm text-abis-400 italic">Carregant marques...</p>
+        <!-- ======================================================= -->
+        <!-- SECCIÓ 4: ESTADÍSTIQUES I PATRONS DE PESCA              -->
+        <!-- ======================================================= -->
+        <section id="sec-estadistiques" class="seccion hidden space-y-6">
+            <div>
+                <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Anàlisi de la bitàcora</p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Estadístiques</h1>
+            </div>
+
+            <div id="contingut-estadistiques" class="space-y-5">
+                <div class="card-nautica">
+                    <p class="text-sm text-abis-400 italic">Carregant estadístiques...</p>
                 </div>
             </div>
         </section>
@@ -700,6 +773,7 @@
          aria-live="polite"
          aria-atomic="true"></div>
 
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="./js/app.js"></script>
 </body>
 </html>

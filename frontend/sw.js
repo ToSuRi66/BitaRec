@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'bitarec-shell-v1.2.1';
-const API_CACHE = 'bitarec-api-v1.2.1';
+const SHELL_CACHE = 'bitarec-shell-v1.3.0';
+const API_CACHE = 'bitarec-api-v1.3.0';
 
 const SHELL_ASSETS = [
     './',
@@ -11,7 +11,7 @@ const SHELL_ASSETS = [
     './icons/icon-192.png',
 ];
 
-const CACHEABLE_API_PREFIXES = ['/api/puntos', '/api/cebos', '/api/especies', '/api/tiradas'];
+const CACHEABLE_API_PREFIXES = ['/api/puntos', '/api/cebos', '/api/especies', '/api/tiradas', '/api/estadistiques'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(

@@ -224,6 +224,59 @@ html[data-theme="sonda"] .toast-error {
     color: #FFC9C2;
 }
 
+/* Adaptació nàutica de Leaflet als 4 modes visuals */
+.leaflet-container {
+    font-family: inherit;
+    background-color: rgb(var(--c-carta-200));
+    z-index: 1;
+}
+
+html[data-theme="nit"] .leaflet-tile-pane {
+    filter: brightness(0.75) contrast(1.08) saturate(0.85);
+}
+
+html[data-theme="sonda"] .leaflet-tile-pane {
+    filter: brightness(0.45) contrast(1.25) sepia(1) hue-rotate(-52deg) saturate(4.2);
+}
+
+.bitarec-pin {
+    background-color: rgb(var(--c-mar-600));
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    border-radius: 9999px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(15, 34, 53, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+html[data-theme="sonda"] .bitarec-pin {
+    background-color: #621410;
+    color: #F2B5AE;
+    border-color: #E04C40;
+}
+
+.bitarec-pin-temp {
+    background-color: rgb(var(--c-llauto-600));
+}
+
+.leaflet-popup-content-wrapper {
+    background-color: rgb(var(--c-carta-50));
+    color: rgb(var(--c-abis-900));
+    border: 1px solid rgb(var(--c-carta-300));
+    border-radius: 0.9rem;
+    box-shadow: 0 8px 20px rgba(15, 34, 53, 0.16);
+}
+
+.leaflet-popup-tip {
+    background-color: rgb(var(--c-carta-50));
+}
+
 /* Vores reforçades en mode Ple sol */
 html[data-theme="sol"] .card-nautica,
 html[data-theme="sol"] .input-campo,
@@ -254,7 +307,7 @@ html[data-theme="sol"] .nav-pill.active {
 
 @layer components {
     .nav-pill {
-        @apply inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-abis-500 hover:text-abis-900 hover:bg-carta-200/70 transition-colors cursor-pointer whitespace-nowrap;
+        @apply inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-medium text-abis-500 hover:text-abis-900 hover:bg-carta-200/70 transition-colors cursor-pointer whitespace-nowrap;
     }
 
     .nav-pill.active {

@@ -1,6 +1,6 @@
 # Roadmap i llista de TODO — BitaRec
 
-Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.2.1**).
+Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.3**).
 
 ---
 
@@ -27,15 +27,18 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 ## P2 — Prioritat mitjana (cartografia i anàlisi de dades)
 
 ### Cartografia i mapa
-- [ ] **Mapa interactiu de marques sincronitzat amb la llista:** mostrar els punts de sonda sobre un mapa (Leaflet + vista satèl·lit / capa nàutica OpenSeaMap); en fer zoom o moure el mapa (`moveend` / `getBounds`), filtrar automàticament la llista inferior perquè mostri només les marques visibles en format compacte, amb popup «Usar a Captura» i toc al mapa per omplir coordenades en crear un nou punt.
+- [x] **Mapa interactiu de marques sincronitzat amb la llista:** mapa Leaflet dins *Punts* amb capes *Carta nàutica* (OpenSeaMap) i *Satèl·lit* (Esri), marcadors numerats amb popup «Usar a Captura», filtrat i vista compacta automàtica en fer zoom/moure el mapa (`Veure tots`), mode «Marcar» per omplir coordenades d'un toc i adaptació als 4 modes visuals (inclòs filtre vermell en mode *Sonda*).
 
 ### Captures i historial
 - [ ] **Filtres avançats a l'Historial:** ampliar els filtres actuals *(ja fets: punt de sonda, esquer i espècie)* amb direcció de vent/deriva i rang de dates.
 - [ ] **Camps extra de tirada:** valorar afegir `peso_total_kg`, tècnica/modalitat (`Fondeig`, `Deriva`, `Jigging`, `Curricà`, `Calamar`) i càlcul automàtic de **fase lunar** segons la data.
 
 ### Estadístiques, patrons i Recap
-- [ ] **Estadístiques i resum intel·ligent per punt:** vista dedicada d'estadístiques globals (millors punts per espècie, rendiment d'esquers naturals vs artificials, vent/marea més productius, activitat `Fons` vs `Mig fons`, ràtio de talles i `< Mínima`) + mini-resum històric en seleccionar un punt de sonda a *Captura*.
+- [x] **Estadístiques i resum intel·ligent per punt:** endpoints `GET /api/estadistiques` i `GET /api/estadistiques/punt/:id`, pestanya *Stats* amb KPIs, millors punts (clicables cap a *Bitàcora*), espècies, rendiment d'esquers naturals vs artificials, franges horàries, columna, talles i condicions + mini-resum històric automàtic en seleccionar un punt a *Captura*.
 - [ ] **Recap de temporada / anual (estil *Wrapped* mariner):** resum visual interactiu per any o temporada amb total de sortides i tirades, punt estrella, espècie reina, esquer guanyador, millor mes/condicions i targetes destacades llestes per revisar o compartir.
+
+### Experiència d'escriptori
+- [ ] **Layout panoràmic per a escriptori (`lg:` / `xl:`):** aprofitar l'amplada de pantalla gran (`max-w-6xl` com *NeusiiReads*) amb vistes enriquides a 2 columnes sense afectar el mòbil: a *Punts*, mapa gran a l'esquerra + llista/formulari al costat; a *Captura*, formulari a l'esquerra + panell lateral amb últimes tirades i resum detallat del punt; a *Bitàcora*, graella de 2 columnes o taula detallada amb filtres laterals; i a *Stats*, panell ampli amb més detall per punt/espècie.
 
 ---
 
@@ -49,7 +52,6 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 - [x] **Modes visuals a bord (Dia / Ple sol / Nit / Sonda):** selector persistent al capçal (`localStorage` + variables CSS) per alternar entre carta nàutica clara (*Dia*), alta visibilitat blanc/negre amb vores reforçades (*Ple sol*), mode fosc marí suau (*Nit*) i visió nocturna vermella sobre negre OLED (*Sonda*, com un plotter nàutic).
 
 ### Tècnic i qualitat
-- [ ] **Migració del backend a PHP:** avaluar i migrar el backend actual (Node.js/Express) a PHP 8.3 MVC (com *NeusiiReads*), mantenint l'API `/api/*`, les migracions automàtiques i la connexió a MariaDB (`PDO`).
 - [ ] **Proves automatitzades de l'API:** script de tests (`node:test`) integrat al repo per validar CRUD, migracions i integritat de claus foranes abans de cada publicació a `main`.
 
 ---

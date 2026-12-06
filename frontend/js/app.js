@@ -63,6 +63,18 @@ let editingPuntId = null;
 let editingTiradaId = null;
 let syncingOffline = false;
 
+// Estat del mapa Leaflet
+let mapaPunts = null;
+let capaNautica = null;
+let capaSatellit = null;
+let capaOpenSeaMap = null;
+let capaActualMapa = 'nautica';
+let grupMarcadors = null;
+let marcadorTemp = null;
+let modeMarcarMapa = false;
+let ignorarMoveEnd = false;
+let filtreMapaActiu = false;
+
 function formatEtiquetaPunt(p) {
     const num = String(p.numero_sonda).padStart(3, '0');
     const nom = p.nombre ? ` · ${p.nombre}` : '';
@@ -341,6 +353,10 @@ function mostrarSeccion(seccion) {
 
     if (seccion === 'historial') {
         carregarHistorial();
+    } else if (seccion === 'punto') {
+        inicialitzarOActualitzarMapa();
+    } else if (seccion === 'estadistiques') {
+        carregarEstadistiques();
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -402,6 +418,12 @@ function configurarNavegacio() {
 
     document.getElementById('btn-anar-nou-punt')?.addEventListener('click', () => {
         mostrarSeccion('punto');
+        document.getElementById('form-punto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('nuevo-numero-sonda')?.focus();
+    });
+
+    document.getElementById('btn-saltar-form-punt')?.addEventListener('click', () => {
+        document.getElementById('form-punto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         document.getElementById('nuevo-numero-sonda')?.focus();
     });
 }
@@ -679,18 +701,247 @@ function configurarAfegirEspecie() {
 }
 
 // =======================================================
+// MAPA INTERACTIU DE MARQUES (LEAFLET + OPENSEAMAP)
+// =======================================================
+function configurarControlsMapa() {
+    document.querySelectorAll('[data-capa-mapa]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const capa = btn.dataset.capaMapa;
+            if (!mapaPunts || capa === capaActualMapa) return;
+            capaActualMapa = capa;
+            document.querySelectorAll('[data-capa-mapa]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.capaMapa === capa);
+            });
+            if (capa === 'satellit') {
+                if (capaNautica) mapaPunts.removeLayer(capaNautica);
+                if (capaSatellit) capaSatellit.addTo(mapaPunts);
+            } else {
+                if (capaSatellit) mapaPunts.removeLayer(capaSatellit);
+                if (capaNautica) capaNautica.addTo(mapaPunts);
+            }
+            if (capaOpenSeaMap) capaOpenSeaMap.bringToFront();
+        });
+    });
+
+    document.getElementById('btn-marcar-mapa')?.addEventListener('click', () => {
+        modeMarcarMapa = !modeMarcarMapa;
+        const btn = document.getElementById('btn-marcar-mapa');
+        const avis = document.getElementById('avis-marcar-mapa');
+        if (btn) {
+            btn.classList.toggle('bg-mar-600', modeMarcarMapa);
+            btn.classList.toggle('text-white', modeMarcarMapa);
+            btn.classList.toggle('border-mar-600', modeMarcarMapa);
+        }
+        if (avis) avis.classList.toggle('hidden', !modeMarcarMapa);
+    });
+
+    document.getElementById('btn-veure-tots-punts')?.addEventListener('click', () => {
+        filtreMapaActiu = false;
+        ajustarVistaMapaATots();
+        renderitzarLlistaPunts(catalegPunts, false);
+    });
+}
+
+function inicialitzarOActualitzarMapa() {
+    const mapaEl = document.getElementById('mapa-punts');
+    const offlineAvis = document.getElementById('mapa-offline-avis');
+    if (!mapaEl) return;
+
+    if (typeof window.L === 'undefined') {
+        mapaEl.classList.add('hidden');
+        if (offlineAvis) offlineAvis.classList.remove('hidden');
+        return;
+    }
+
+    mapaEl.classList.remove('hidden');
+    if (offlineAvis) offlineAvis.classList.add('hidden');
+
+    if (!mapaPunts) {
+        const L = window.L;
+        mapaPunts = L.map(mapaEl, {
+            center: [39.6, 2.9], // Mallorca / Balears per defecte fins que hi hagi punts
+            zoom: 10,
+            zoomControl: true,
+        });
+
+        capaNautica = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap',
+        });
+
+        capaSatellit = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            {
+                maxZoom: 18,
+                attribution: '&copy; Esri',
+            }
+        );
+
+        capaOpenSeaMap = L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            opacity: 0.9,
+            attribution: '&copy; OpenSeaMap',
+        });
+
+        capaNautica.addTo(mapaPunts);
+        capaOpenSeaMap.addTo(mapaPunts);
+        grupMarcadors = L.layerGroup().addTo(mapaPunts);
+
+        mapaPunts.on('moveend zoomend', () => {
+            if (ignorarMoveEnd || catalegPunts.length === 0) return;
+            sincronitzarLlistaAmbMapa();
+        });
+
+        mapaPunts.on('click', (e) => {
+            if (!modeMarcarMapa) return;
+            const lat = e.latlng.lat;
+            const lon = e.latlng.lng;
+
+            const latInput = document.getElementById('nuevo-latitud');
+            const lonInput = document.getElementById('nuevo-longitud');
+            if (latInput) latInput.value = lat.toFixed(7);
+            if (lonInput) lonInput.value = lon.toFixed(7);
+
+            if (marcadorTemp) mapaPunts.removeLayer(marcadorTemp);
+            marcadorTemp = L.marker([lat, lon], {
+                icon: L.divIcon({
+                    className: '',
+                    html: '<span class="bitarec-pin bitarec-pin-temp">Nou</span>',
+                    iconSize: [40, 22],
+                    iconAnchor: [20, 11],
+                }),
+            }).addTo(mapaPunts);
+
+            // Sortim del mode marcar
+            modeMarcarMapa = false;
+            const btn = document.getElementById('btn-marcar-mapa');
+            const avis = document.getElementById('avis-marcar-mapa');
+            btn?.classList.remove('bg-mar-600', 'text-white', 'border-mar-600');
+            avis?.classList.add('hidden');
+
+            document.getElementById('form-punto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            mostrarToast('Coordenades omplertes des del mapa!', 'ok');
+        });
+    }
+
+    setTimeout(() => {
+        if (!mapaPunts) return;
+        mapaPunts.invalidateSize();
+        actualitzarMarcadorsMapa(true);
+    }, 60);
+}
+
+function ajustarVistaMapaATots() {
+    if (!mapaPunts || catalegPunts.length === 0 || typeof window.L === 'undefined') return;
+    ignorarMoveEnd = true;
+    const coords = catalegPunts.map((p) => [p.latitud, p.longitud]);
+    if (coords.length === 1) {
+        mapaPunts.setView(coords[0], 14);
+    } else {
+        mapaPunts.fitBounds(window.L.latLngBounds(coords), { padding: [36, 36], maxZoom: 15 });
+    }
+    setTimeout(() => {
+        ignorarMoveEnd = false;
+    }, 250);
+}
+
+function actualitzarMarcadorsMapa(ajustarVista = false) {
+    if (!mapaPunts || !grupMarcadors || typeof window.L === 'undefined') return;
+    const L = window.L;
+    grupMarcadors.clearLayers();
+
+    catalegPunts.forEach((p) => {
+        const num = String(p.numero_sonda).padStart(3, '0');
+        const marker = L.marker([p.latitud, p.longitud], {
+            icon: L.divIcon({
+                className: '',
+                html: `<span class="bitarec-pin">${escapeHtml(num)}</span>`,
+                iconSize: [38, 22],
+                iconAnchor: [19, 11],
+            }),
+        });
+
+        const detalls = [];
+        if (p.profundidad_m !== null) detalls.push(`${p.profundidad_m} m`);
+        if (p.tipo_fondo) detalls.push(p.tipo_fondo);
+
+        const popupHtml = `
+            <div style="min-width:150px;">
+                <p style="font-weight:700;margin:0 0 2px 0;font-size:13px;">Punt ${escapeHtml(num)}${p.nombre ? ` · ${escapeHtml(p.nombre)}` : ''}</p>
+                ${detalls.length ? `<p style="margin:0 0 8px 0;font-size:11px;opacity:0.75;">${escapeHtml(detalls.join(' · '))}</p>` : ''}
+                <button type="button"
+                        data-popup-usar-punt="${escapeHtml(p.id)}"
+                        style="width:100%;padding:5px 10px;border-radius:8px;background:#145580;color:#fff;font-size:12px;font-weight:600;border:0;cursor:pointer;">
+                    Usar a Captura
+                </button>
+            </div>
+        `;
+        marker.bindPopup(popupHtml);
+        marker.on('popupopen', (ev) => {
+            const btn = ev.popup.getElement()?.querySelector('[data-popup-usar-punt]');
+            if (btn) {
+                btn.addEventListener('click', () => {
+                    const select = document.getElementById('punto-id');
+                    if (select) {
+                        select.value = btn.dataset.popupUsarPunt;
+                        carregarResumPunt(select.value);
+                    }
+                    mapaPunts.closePopup();
+                    mostrarSeccion('captura');
+                    mostrarToast(`Punt ${num} seleccionat per a la tirada.`, 'info');
+                });
+            }
+        });
+
+        grupMarcadors.addLayer(marker);
+    });
+
+    if (ajustarVista) {
+        filtreMapaActiu = false;
+        ajustarVistaMapaATots();
+    }
+}
+
+function sincronitzarLlistaAmbMapa() {
+    if (!mapaPunts || catalegPunts.length === 0) return;
+    const bounds = mapaPunts.getBounds();
+    const visibles = catalegPunts.filter((p) => bounds.contains([p.latitud, p.longitud]));
+    const estaFiltrat = visibles.length < catalegPunts.length;
+    filtreMapaActiu = estaFiltrat;
+    renderitzarLlistaPunts(visibles, estaFiltrat);
+}
+
+// =======================================================
 // CATÀLEGS I LLISTA DE PUNTS
 // =======================================================
-function renderitzarLlistaPunts(punts) {
+function renderitzarLlistaPunts(punts, compacte = false) {
     const llista = document.getElementById('llista-punts');
     const comptador = document.getElementById('comptador-punts');
+    const infoFiltre = document.getElementById('info-filtre-mapa');
+    const btnVeureTots = document.getElementById('btn-veure-tots-punts');
+
     if (comptador) {
-        comptador.textContent = punts.length === 1 ? '1 punt' : `${punts.length} punts`;
+        if (compacte) {
+            comptador.textContent = `${punts.length} de ${catalegPunts.length}`;
+        } else {
+            comptador.textContent = punts.length === 1 ? '1 punt' : `${punts.length} punts`;
+        }
+    }
+    if (btnVeureTots) btnVeureTots.classList.toggle('hidden', !compacte);
+    if (infoFiltre) {
+        if (compacte) {
+            infoFiltre.textContent = `Mostrant ${punts.length} de ${catalegPunts.length} marques visibles en aquesta zona del mapa (vista compacta).`;
+            infoFiltre.classList.remove('hidden');
+        } else {
+            infoFiltre.classList.add('hidden');
+        }
     }
     if (!llista) return;
 
     if (punts.length === 0) {
-        llista.innerHTML = '<p class="text-sm text-abis-400 italic">Encara no tens cap marca de sonda guardada. Afegeix la primera al formulari de dalt.</p>';
+        llista.innerHTML = compacte
+            ? '<p class="text-sm text-abis-400 italic">Cap marca en aquesta zona del mapa. Allunya el zoom o clica «Veure tots».</p>'
+            : '<p class="text-sm text-abis-400 italic">Encara no tens cap marca de sonda guardada. Afegeix la primera al formulari de sota.</p>';
         return;
     }
 
@@ -701,25 +952,29 @@ function renderitzarLlistaPunts(punts) {
             const lat = Number(p.latitud).toFixed(5);
             const lon = Number(p.longitud).toFixed(5);
             const nomHtml = p.nombre
-                ? `<p class="text-sm font-semibold text-abis-900 truncate">${escapeHtml(p.nombre)}</p>`
+                ? `<p class="${compacte ? 'text-xs' : 'text-sm'} font-semibold text-abis-900 truncate">${escapeHtml(p.nombre)}</p>`
                 : '';
-            const fonsHtml = p.tipo_fondo
-                ? `<span class="px-2 py-0.5 rounded-md bg-mar-50 border border-mar-200/80 text-mar-700 text-[11px] font-medium">${escapeHtml(p.tipo_fondo)}</span>`
-                : '';
+            const fonsHtml =
+                !compacte && p.tipo_fondo
+                    ? `<span class="px-2 py-0.5 rounded-md bg-mar-50 border border-mar-200/80 text-mar-700 text-[11px] font-medium">${escapeHtml(p.tipo_fondo)}</span>`
+                    : '';
 
             return `
-                <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-carta-100 border border-carta-300/80">
-                    <div class="flex items-start gap-3 min-w-0">
-                        <span class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums shrink-0 mt-0.5">
+                <div class="flex items-center justify-between gap-2.5 ${compacte ? 'px-2.5 py-2' : 'p-3'} rounded-xl bg-carta-100 border border-carta-300/80">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button type="button"
+                                data-centrar-punt="${escapeHtml(p.id)}"
+                                title="Centrar al mapa"
+                                class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums shrink-0 cursor-pointer hover:bg-llauto-100 transition-colors">
                             Punt ${escapeHtml(num)}
-                        </span>
-                        <div class="min-w-0 space-y-0.5">
+                        </button>
+                        <div class="min-w-0 ${compacte ? '' : 'space-y-0.5'}">
                             ${nomHtml}
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-xs font-medium text-abis-700 tabular-nums">${escapeHtml(prof)}</span>
+                                <span class="text-xs font-medium text-abis-700 tabular-nums">${escapeHtml(prof)}${compacte && p.tipo_fondo ? ` · ${escapeHtml(p.tipo_fondo)}` : ''}</span>
                                 ${fonsHtml}
                             </div>
-                            <p class="text-xs text-abis-400 tabular-nums truncate">${escapeHtml(lat)}, ${escapeHtml(lon)}</p>
+                            ${compacte ? '' : `<p class="text-xs text-abis-400 tabular-nums truncate">${escapeHtml(lat)}, ${escapeHtml(lon)}</p>`}
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
@@ -755,10 +1010,23 @@ function renderitzarLlistaPunts(punts) {
         })
         .join('');
 
+    llista.querySelectorAll('[data-centrar-punt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const p = catalegPunts.find((item) => String(item.id) === String(btn.dataset.centrarPunt));
+            if (p && mapaPunts) {
+                mapaPunts.setView([p.latitud, p.longitud], Math.max(mapaPunts.getZoom(), 14), { animate: true });
+                document.getElementById('card-mapa-punts')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+
     llista.querySelectorAll('[data-usar-punt]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const select = document.getElementById('punto-id');
-            if (select) select.value = btn.dataset.usarPunt;
+            if (select) {
+                select.value = btn.dataset.usarPunt;
+                carregarResumPunt(select.value);
+            }
             mostrarSeccion('captura');
             mostrarToast('Punt seleccionat per a la nova tirada.', 'info');
         });
@@ -837,7 +1105,10 @@ async function carregarPunts(selectedId = null) {
     }
     catalegPunts = punts;
 
-    renderitzarLlistaPunts(punts);
+    renderitzarLlistaPunts(punts, false);
+    if (mapaPunts) {
+        actualitzarMarcadorsMapa(!filtreMapaActiu);
+    }
     omplirSelectFiltre('filtre-punt', punts, 'Tots els punts', formatEtiquetaPunt);
 
     select.innerHTML = '';
@@ -867,6 +1138,295 @@ async function carregarPunts(selectedId = null) {
 
     if (previ && punts.some((p) => String(p.id) === String(previ))) {
         select.value = String(previ);
+        carregarResumPunt(select.value);
+    } else {
+        carregarResumPunt('');
+    }
+}
+
+// =======================================================
+// ESTADÍSTIQUES GLOBALS I MINI-RESUM PER PUNT
+// =======================================================
+async function carregarResumPunt(puntId) {
+    const box = document.getElementById('resum-punt-captura');
+    if (!box) return;
+
+    if (!puntId) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+    }
+
+    try {
+        const info = await apiFetch(`/estadistiques/punt/${puntId}`);
+        if (!info || info.total_tirades === 0) {
+            box.innerHTML = '<p class="text-abis-500">Primera tirada en aquest punt — encara no hi ha històric.</p>';
+            box.classList.remove('hidden');
+            return;
+        }
+
+        const chips = [];
+        chips.push(`<strong>${info.total_tirades} ${info.total_tirades === 1 ? 'tirada' : 'tirades'}</strong>`);
+        if (info.millor_esquer) chips.push(`Millor esquer: <strong>${escapeHtml(info.millor_esquer)}</strong>`);
+        if (info.millor_marea) chips.push(`Marea: <strong>${escapeHtml(info.millor_marea)}</strong>`);
+        if (info.millor_vent) chips.push(`Vent: <strong>${escapeHtml(info.millor_vent)}</strong>`);
+
+        const espText =
+            info.especies_habituals && info.especies_habituals.length > 0
+                ? info.especies_habituals.map((e) => `${escapeHtml(e.nombre)} (${e.vegades})`).join(', ')
+                : 'Sense espècies registrades encara';
+
+        box.innerHTML = `
+            <p class="text-mar-700">${chips.join(' · ')}</p>
+            <p class="text-abis-500">Espècies habituals: <span class="text-abis-700 font-medium">${espText}</span></p>
+        `;
+        box.classList.remove('hidden');
+    } catch {
+        box.classList.add('hidden');
+    }
+}
+
+function renderBarRow(label, sublabel, value, maxVal, colorClass = 'bg-mar-600', extraAttrs = '') {
+    const pct = maxVal > 0 ? Math.max(6, Math.round((value / maxVal) * 100)) : 0;
+    return `
+        <div class="space-y-1" ${extraAttrs}>
+            <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-medium text-abis-900 truncate">${label}</span>
+                <span class="text-abis-500 tabular-nums shrink-0">${sublabel}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-carta-200 overflow-hidden">
+                <div class="h-full rounded-full ${colorClass}" style="width:${pct}%"></div>
+            </div>
+        </div>
+    `;
+}
+
+function renderitzarEstadistiques(stats) {
+    const container = document.getElementById('contingut-estadistiques');
+    if (!container) return;
+
+    const r = stats.resum || {};
+    if (!r.total_tirades) {
+        container.innerHTML = `
+            <div class="card-nautica text-center py-8 space-y-3">
+                <p class="font-serif text-lg text-abis-700">Encara no hi ha prou dades per a estadístiques.</p>
+                <p class="text-xs text-abis-400">Quan registris les primeres tirades veuràs aquí els millors punts, esquers, franges i patrons.</p>
+                <button type="button" id="btn-stats-primera-tirada" class="btn-secundario">Anar a Captura</button>
+            </div>
+        `;
+        document.getElementById('btn-stats-primera-tirada')?.addEventListener('click', () => {
+            mostrarSeccion('captura');
+        });
+        return;
+    }
+
+    // 1. Targetes KPI
+    const kpiHtml = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="card-nautica p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-abis-400 font-semibold">Tirades</p>
+                <p class="font-serif text-3xl font-semibold text-mar-700 mt-1 tabular-nums">${r.total_tirades}</p>
+            </div>
+            <div class="card-nautica p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-abis-400 font-semibold">Dies de pesca</p>
+                <p class="font-serif text-3xl font-semibold text-abis-900 mt-1 tabular-nums">${r.dies_pesca}</p>
+            </div>
+            <div class="card-nautica p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-abis-400 font-semibold">Captures</p>
+                <p class="font-serif text-3xl font-semibold text-posidonia-700 mt-1 tabular-nums">${r.total_captures}</p>
+            </div>
+            <div class="card-nautica p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-abis-400 font-semibold">&lt; Mínima</p>
+                <p class="font-serif text-3xl font-semibold text-boia-700 mt-1 tabular-nums">${r.percent_sota_minima}%</p>
+            </div>
+        </div>
+    `;
+
+    // 2. Top Punts
+    const maxPuntVal = Math.max(1, ...(stats.top_punts || []).map((p) => p.captures || p.tirades));
+    const puntsRows =
+        (stats.top_punts || []).length > 0
+            ? stats.top_punts
+                  .map((p) => {
+                      const num = String(p.numero_sonda).padStart(3, '0');
+                      const nom = p.nombre ? ` · ${escapeHtml(p.nombre)}` : '';
+                      const sub = `${p.captures} cap. · ${p.tirades} tir.`;
+                      return `<button type="button" data-stat-punt="${escapeHtml(p.id)}" class="w-full text-left hover:opacity-85 transition-opacity cursor-pointer">
+                          ${renderBarRow(`Punt ${escapeHtml(num)}${nom}`, sub, p.captures || p.tirades, maxPuntVal, 'bg-llauto-500')}
+                      </button>`;
+                  })
+                  .join('')
+            : '<p class="text-xs text-abis-400 italic">Sense dades encara.</p>';
+
+    // 3. Top Espècies
+    const maxEspVal = Math.max(1, ...(stats.top_especies || []).map((e) => e.vegades));
+    const especiesRows =
+        (stats.top_especies || []).length > 0
+            ? stats.top_especies
+                  .map((e) => {
+                      const extra = e.sota_minima_count > 0 ? ` (${e.sota_minima_count} < mín.)` : '';
+                      return renderBarRow(escapeHtml(e.nombre), `${e.vegades}x${extra}`, e.vegades, maxEspVal, 'bg-mar-600');
+                  })
+                  .join('')
+            : '<p class="text-xs text-abis-400 italic">Cap espècie registrada encara.</p>';
+
+    // 4. Esquers + Natural vs Artificial
+    const nat = stats.natural_vs_artificial?.natural || { tirades: 0, captures: 0 };
+    const art = stats.natural_vs_artificial?.artificial || { tirades: 0, captures: 0 };
+    const totalNatArt = nat.tirades + art.tirades;
+    const natPct = totalNatArt > 0 ? Math.round((nat.tirades / totalNatArt) * 100) : 0;
+    const artPct = totalNatArt > 0 ? 100 - natPct : 0;
+
+    const maxEsquerVal = Math.max(1, ...(stats.top_esquers || []).map((c) => c.captures || c.tirades));
+    const esquersRows =
+        (stats.top_esquers || []).length > 0
+            ? stats.top_esquers
+                  .map((c) =>
+                      renderBarRow(
+                          `${escapeHtml(c.nombre)}${c.es_natural ? '' : ' (art.)'}`,
+                          `${c.captures} cap. · ${c.tirades} tir.`,
+                          c.captures || c.tirades,
+                          maxEsquerVal,
+                          c.es_natural ? 'bg-posidonia-600' : 'bg-mar-500'
+                      )
+                  )
+                  .join('')
+            : '<p class="text-xs text-abis-400 italic">Sense dades encara.</p>';
+
+    // 5. Franges horàries + Columna + Talles
+    const maxFranja = Math.max(1, ...(stats.per_franja || []).map((f) => f.captures || f.tirades));
+    const frangesRows =
+        (stats.per_franja || []).length > 0
+            ? stats.per_franja
+                  .map((f) =>
+                      renderBarRow(
+                          escapeHtml(f.franja),
+                          `${f.captures} cap. · ${f.tirades} tir.`,
+                          f.captures || f.tirades,
+                          maxFranja,
+                          'bg-mar-600'
+                      )
+                  )
+                  .join('')
+            : '<p class="text-xs text-abis-400 italic">Sense dades encara.</p>';
+
+    const columnaPills =
+        (stats.per_columna || []).length > 0
+            ? stats.per_columna
+                  .map(
+                      (c) =>
+                          `<span class="px-2.5 py-1 rounded-lg bg-mar-50 border border-mar-200/80 text-xs text-mar-700 font-medium tabular-nums">${escapeHtml(LABELS_COLUMNA[c.columna] || c.columna)}: <strong>${c.total}</strong></span>`
+                  )
+                  .join('')
+            : '<span class="text-xs text-abis-400 italic">Sense dades</span>';
+
+    const tallaPills =
+        (stats.per_talla || []).length > 0
+            ? stats.per_talla
+                  .map((t) => {
+                      const esInf = t.talla === 'Inferior minima';
+                      return `<span class="px-2.5 py-1 rounded-lg border text-xs font-medium tabular-nums ${
+                          esInf
+                              ? 'bg-boia-50 border-boia-200 text-boia-700'
+                              : 'bg-carta-100 border-carta-300 text-abis-700'
+                      }">${escapeHtml(LABELS_TALLA[t.talla] || t.talla)}: <strong>${t.total}</strong></span>`;
+                  })
+                  .join('')
+            : '<span class="text-xs text-abis-400 italic">Sense dades</span>';
+
+    const renderCondPills = (arr, key) =>
+        arr && arr.length > 0
+            ? arr
+                  .map(
+                      (item) =>
+                          `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700 tabular-nums">${escapeHtml(item[key])}: <strong>${item.captures}</strong> cap. (${item.tirades})</span>`
+                  )
+                  .join('')
+            : '<span class="text-xs text-abis-400 italic">Sense registres</span>';
+
+    container.innerHTML = `
+        ${kpiHtml}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="card-nautica space-y-3">
+                <h2 class="card-titol">Millors punts de sonda</h2>
+                <div class="space-y-3">${puntsRows}</div>
+                <p class="text-[11px] text-abis-400 pt-1">Toca un punt per filtrar les seves tirades a la Bitàcora.</p>
+            </div>
+
+            <div class="card-nautica space-y-3">
+                <h2 class="card-titol">Espècies més capturades</h2>
+                <div class="space-y-3">${especiesRows}</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="card-nautica space-y-3">
+                <h2 class="card-titol">Rendiment d'esquers</h2>
+                <div class="p-3 rounded-xl bg-carta-100 border border-carta-200 space-y-1.5">
+                    <div class="flex items-center justify-between text-xs font-medium">
+                        <span class="text-posidonia-700">Natural: ${natPct}% (${nat.captures} cap.)</span>
+                        <span class="text-mar-700">Artificial: ${artPct}% (${art.captures} cap.)</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-mar-500 overflow-hidden flex">
+                        <div class="h-full bg-posidonia-600" style="width:${natPct}%"></div>
+                    </div>
+                </div>
+                <div class="space-y-3 pt-1">${esquersRows}</div>
+            </div>
+
+            <div class="card-nautica space-y-3">
+                <h2 class="card-titol">Franges horàries</h2>
+                <div class="space-y-3">${frangesRows}</div>
+            </div>
+        </div>
+
+        <div class="card-nautica space-y-4">
+            <h2 class="card-titol">Patrons i condicions</h2>
+            <div class="space-y-1.5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Columna d'aigua</p>
+                <div class="flex flex-wrap gap-1.5">${columnaPills}</div>
+            </div>
+            <div class="space-y-1.5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Distribució de talles</p>
+                <div class="flex flex-wrap gap-1.5">${tallaPills}</div>
+            </div>
+            <div class="space-y-1.5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Marea</p>
+                <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_marea, 'marea')}</div>
+            </div>
+            <div class="space-y-1.5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Vent</p>
+                <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_vent, 'vent')}</div>
+            </div>
+            <div class="space-y-1.5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Estat del cel</p>
+                <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_cel, 'cel')}</div>
+            </div>
+        </div>
+    `;
+
+    container.querySelectorAll('[data-stat-punt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const filtrePunt = document.getElementById('filtre-punt');
+            if (filtrePunt) filtrePunt.value = btn.dataset.statPunt;
+            mostrarSeccion('historial');
+        });
+    });
+}
+
+async function carregarEstadistiques() {
+    try {
+        const stats = await apiFetch('/estadistiques');
+        guardarCacheLocal('estadistiques', stats);
+        renderitzarEstadistiques(stats);
+    } catch (error) {
+        const cached = llegirCacheLocal('estadistiques');
+        if (cached) {
+            renderitzarEstadistiques(cached);
+        } else {
+            mostrarToast(`No s'han pogut carregar les estadístiques: ${error.message}`, 'error');
+        }
     }
 }
 
@@ -1450,7 +2010,7 @@ function iniciarEdicioPunt(punt) {
     setVal('nuevo-latitud', punt.latitud);
     setVal('nuevo-longitud', punt.longitud);
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('form-punto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     mostrarToast(`Editant Punt ${num}.`, 'info');
 }
 
@@ -1616,6 +2176,7 @@ function aplicarUltimesCondicions() {
 
     amagarCampsExtensibles();
     setSelectIfExists('punto-id', cond.punto_id);
+    carregarResumPunt(document.getElementById('punto-id')?.value || '');
     setSelectIfExists('cebo-id', cond.cebo_id);
     setInputValue('rumbo-grados', cond.rumbo_grados);
     setInputValue('velocidad-nudos', cond.velocidad_nudos);
@@ -1738,6 +2299,9 @@ function configurarFormulariTirada() {
 
     document.getElementById('btn-hora-ara')?.addEventListener('click', () => {
         establirHoraActual();
+    });
+    document.getElementById('punto-id')?.addEventListener('change', (ev) => {
+        carregarResumPunt(ev.target.value);
     });
     establirHoraActual();
 
@@ -1899,6 +2463,7 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarTema();
     configurarPWAiOffline();
     configurarNavegacio();
+    configurarControlsMapa();
     configurarRosaVents();
     configurarEstatCel();
     configurarGrupsPills();
