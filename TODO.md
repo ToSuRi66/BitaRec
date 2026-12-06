@@ -19,6 +19,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 - [x] **Meteo marina automàtica:** endpoint `GET /api/meteo` (Open-Meteo Weather + Marine API) i botó «Omplir meteo» a *Captura* que usa les coordenades del punt seleccionat o del GPS actual per omplir vent, rosa dels vents i estat de la mar (sempre editables manualment).
 - [x] **Talla inferior a la mínima legal:** ampliat l'`ENUM` `talla` amb `'Inferior minima'` (migració `002_talla_inferior_minima`), validació al backend, botó tàctil `< Mínima` a *Captura* i etiqueta destacada en corall a l'*Historial*.
 - [x] **Editar una tirada existent:** botó «Editar» a cada targeta de l'*Historial* que carrega la tirada completa (incloent espècies i condicions) al formulari amb bàner de mode edició i desa via `PUT /api/tiradas/:id`.
+- [ ] **Estat del cel / temps atmosfèric (`cielo_estado`):** afegir selector ràpid a *Captura* (`Sol`, `Mig ennuvolat`, `Ennuvolat`, `Pluja`, `Boira`) via migració automàtica a `tiradas`, autocompletat també amb `weather_code` d'Open-Meteo al botó «Omplir meteo» i visible a la *Bitàcora*.
 
 ---
 
@@ -31,8 +32,9 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 - [ ] **Filtres avançats a l'Historial:** ampliar els filtres actuals *(ja fets: punt de sonda, esquer i espècie)* amb direcció de vent/deriva i rang de dates.
 - [ ] **Camps extra de tirada:** valorar afegir `peso_total_kg`, tècnica/modalitat (`Fondeig`, `Deriva`, `Jigging`, `Curricà`, `Calamar`) i càlcul automàtic de **fase lunar** segons la data.
 
-### Estadístiques i patrons
-- [ ] **Resum intel·ligent per punt i estadístiques:** mini-resum històric en seleccionar un punt de sonda (*millor esquer, espècies habituals, millor marea*) i vista de patrons globals (natural vs artificial, marea/vent més productius, `Fons` vs `Mig fons`).
+### Estadístiques, patrons i Recap
+- [ ] **Estadístiques i resum intel·ligent per punt:** vista dedicada d'estadístiques globals (millors punts per espècie, rendiment d'esquers naturals vs artificials, vent/marea més productius, activitat `Fons` vs `Mig fons`, ràtio de talles i `< Mínima`) + mini-resum històric en seleccionar un punt de sonda a *Captura*.
+- [ ] **Recap de temporada / anual (estil *Wrapped* mariner):** resum visual interactiu per any o temporada amb total de sortides i tirades, punt estrella, espècie reina, esquer guanyador, millor mes/condicions i targetes destacades llestes per revisar o compartir.
 
 ---
 
