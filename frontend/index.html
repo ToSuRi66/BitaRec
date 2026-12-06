@@ -38,9 +38,10 @@
 </head>
 <body class="bg-carta-100 text-abis-900 font-sans antialiased min-h-screen flex flex-col selection:bg-mar-100 selection:text-mar-700">
 
-    <!-- Barra de navegació superior (2 files compactes en mòbil, 1 fila en escriptori) -->
+    <!-- Barra de navegació superior (2 files compactes en mòbil, 1 fila panoràmica en escriptori) -->
     <header class="sticky top-0 z-30 bg-carta-50/95 backdrop-blur-sm border-b border-carta-300/80">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+        <div class="hidden lg:block h-1 w-full ribbon-nautica"></div>
+        <div class="max-w-3xl lg:max-w-none mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="brand-home-btn" class="flex items-center gap-2.5 sm:gap-3 group text-left cursor-pointer min-w-0">
                     <span class="w-9 h-9 rounded-xl bg-mar-600 text-white flex items-center justify-center shadow-sm group-hover:bg-mar-500 transition-colors shrink-0">
@@ -135,7 +136,7 @@
     </header>
 
     <!-- Contingut principal -->
-    <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <main class="flex-1 w-full max-w-3xl lg:max-w-none mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8">
 
         <!-- Barra d'estat offline / cua local pendent de sincronitzar -->
         <div id="barra-offline-cua" class="hidden mb-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-llauto-50 border border-llauto-200">
@@ -156,41 +157,47 @@
         <!-- SECCIÓ 1: REGISTRE DE CAPTURA / TIRADA                  -->
         <!-- ======================================================= -->
         <section id="sec-captura" class="seccion">
-            <div class="mb-5">
-                <p id="eyebrow-captura" class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Nova entrada a la bitàcora</p>
-                <h1 id="titol-captura" class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Registrar una tirada</h1>
-            </div>
-
-            <!-- Barra d'avís quan s'està editant una tirada existent -->
-            <div id="barra-edicio-tirada" class="hidden mb-5 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-llauto-50 border border-llauto-200">
-                <div class="min-w-0">
-                    <p class="text-[11px] uppercase tracking-wider font-semibold text-llauto-600">Mode edició</p>
-                    <p id="resum-edicio-tirada" class="text-xs text-abis-700 truncate tabular-nums"></p>
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p id="eyebrow-captura" class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Nova entrada a la bitàcora</p>
+                    <h1 id="titol-captura" class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Registrar una tirada</h1>
                 </div>
-                <button type="button" id="btn-cancelar-edicio-tirada" class="btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
-                    Cancel·lar
-                </button>
+                <div id="desktop-kpi-resum" class="hidden lg:flex items-center gap-2"></div>
             </div>
 
-            <!-- Barra ràpida: repetir condicions de l'última tirada -->
-            <div id="barra-ultimes-condicions" class="hidden mb-5 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-mar-50/80 border border-mar-200/80">
-                <div class="min-w-0">
-                    <p class="text-[11px] uppercase tracking-wider font-semibold text-mar-700">Última tirada</p>
-                    <p id="resum-ultimes-condicions" class="text-xs text-abis-700 truncate tabular-nums"></p>
-                </div>
-                <button type="button" id="btn-mateixes-condicions" class="btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="23 4 23 10 17 10"/>
-                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-                    </svg>
-                    <span>Mateixes condicions</span>
-                </button>
-            </div>
+            <div class="lg:grid lg:grid-cols-12 lg:gap-6 xl:gap-7 lg:items-start">
+                <div class="lg:col-span-8">
+                    <!-- Barra d'avís quan s'està editant una tirada existent -->
+                    <div id="barra-edicio-tirada" class="hidden mb-5 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-llauto-50 border border-llauto-200">
+                        <div class="min-w-0">
+                            <p class="text-[11px] uppercase tracking-wider font-semibold text-llauto-600">Mode edició</p>
+                            <p id="resum-edicio-tirada" class="text-xs text-abis-700 truncate tabular-nums"></p>
+                        </div>
+                        <button type="button" id="btn-cancelar-edicio-tirada" class="btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
+                            Cancel·lar
+                        </button>
+                    </div>
 
-            <form id="form-tirada" class="space-y-5">
+                    <!-- Barra ràpida: repetir condicions de l'última tirada -->
+                    <div id="barra-ultimes-condicions" class="hidden mb-5 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-mar-50/80 border border-mar-200/80">
+                        <div class="min-w-0">
+                            <p class="text-[11px] uppercase tracking-wider font-semibold text-mar-700">Última tirada</p>
+                            <p id="resum-ultimes-condicions" class="text-xs text-abis-700 truncate tabular-nums"></p>
+                        </div>
+                        <button type="button" id="btn-mateixes-condicions" class="btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="23 4 23 10 17 10"/>
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                            </svg>
+                            <span>Mateixes condicions</span>
+                        </button>
+                    </div>
 
-                <!-- Targeta 1: Punt de sonda i Esquer -->
-                <div class="card-nautica space-y-4">
+                    <form id="form-tirada" class="space-y-5">
+
+                        <div class="space-y-5 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-5 xl:items-start">
+                        <!-- Targeta 1: Punt de sonda i Esquer -->
+                        <div class="card-nautica card-accent-mar space-y-4">
                     <h2 class="card-titol">
                         <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="9"/>
@@ -268,7 +275,7 @@
                 </div>
 
                 <!-- Targeta 2: Deriva i Meteorologia -->
-                <div class="card-nautica space-y-4">
+                <div class="card-nautica card-accent-llauto space-y-4">
                     <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200 mb-4">
                         <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900 flex items-center gap-2 min-w-0">
                             <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -396,9 +403,10 @@
                         </div>
                     </div>
                 </div>
+                        </div>
 
                 <!-- Targeta 3: Captura i Observacions -->
-                <div class="card-nautica space-y-4">
+                <div class="card-nautica card-accent-posidonia space-y-4">
                     <h2 class="card-titol">
                         <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/>
@@ -488,22 +496,73 @@
                     </div>
                 </div>
 
-                <!-- Botó principal -->
-                <div class="pt-1">
-                    <button type="submit" id="btn-guardar-tirada" class="btn-primario">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                            <polyline points="17 21 17 13 7 13 7 21"/>
-                            <polyline points="7 3 7 8 15 8"/>
-                        </svg>
-                        <span>Guardar tirada a la bitàcora</span>
-                    </button>
+                        <!-- Botó principal -->
+                        <div class="pt-1">
+                            <button type="submit" id="btn-guardar-tirada" class="btn-primario">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                                    <polyline points="17 21 17 13 7 13 7 21"/>
+                                    <polyline points="7 3 7 8 15 8"/>
+                                </svg>
+                                <span>Guardar tirada a la bitàcora</span>
+                            </button>
+                        </div>
+                    </form>
                 </div>
-            </form>
+
+                <!-- Panell lateral exclusiu d'escriptori: Últimes tirades + Gestor de catàlegs -->
+                <aside class="hidden lg:flex lg:flex-col lg:col-span-4 lg:sticky lg:top-20 space-y-5">
+                    <div class="card-nautica card-accent-mar space-y-3">
+                        <div class="flex items-center justify-between pb-3 border-b border-carta-200">
+                            <h2 class="font-serif text-lg font-semibold text-abis-900 flex items-center gap-2">
+                                <svg class="w-4 h-4 text-mar-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <polyline points="12 7 12 12 15.5 14"/>
+                                </svg>
+                                <span>Últimes tirades</span>
+                            </h2>
+                            <button type="button" id="btn-desktop-veure-bitacora" class="text-xs font-medium text-mar-700 hover:underline cursor-pointer">
+                                Veure tota →
+                            </button>
+                        </div>
+                        <div id="desktop-ultimes-tirades" class="space-y-2.5">
+                            <p class="text-xs text-abis-400 italic">Carregant activitat recent...</p>
+                        </div>
+                    </div>
+
+                    <!-- Gestor de catàlegs d'escriptori (Esquers i Espècies) -->
+                    <div class="card-nautica card-accent-posidonia space-y-3">
+                        <div class="flex items-center justify-between pb-3 border-b border-carta-200">
+                            <h2 class="font-serif text-lg font-semibold text-abis-900">Gestor de catàlegs</h2>
+                            <div class="inline-flex rounded-xl border border-carta-300 bg-carta-100 p-0.5" role="group" aria-label="Catàleg a gestionar">
+                                <button type="button" class="chip-opcio active border-0 px-2.5 py-1 text-[11px]" data-cataleg-tab="cebos">Esquers</button>
+                                <button type="button" class="chip-opcio border-0 px-2.5 py-1 text-[11px]" data-cataleg-tab="especies">Espècies</button>
+                            </div>
+                        </div>
+
+                        <form id="form-desktop-cataleg" class="flex items-center gap-2">
+                            <input type="text"
+                                   id="input-desktop-cataleg"
+                                   maxlength="60"
+                                   placeholder="Nou esquer..."
+                                   class="input-campo py-2 text-xs flex-1">
+                            <label id="wrap-desktop-cebo-nat" class="inline-flex items-center gap-1.5 text-xs text-abis-700 whitespace-nowrap cursor-pointer select-none">
+                                <input type="checkbox" id="check-desktop-cebo-nat" class="w-3.5 h-3.5 rounded accent-mar-600" checked>
+                                <span>Nat.</span>
+                            </label>
+                            <button type="submit" class="btn-secundario bg-mar-600 text-white border-mar-600 hover:bg-mar-500 py-2 shrink-0">
+                                + Afegir
+                            </button>
+                        </form>
+
+                        <div id="desktop-llista-cataleg" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pt-1"></div>
+                    </div>
+                </aside>
+            </div>
         </section>
 
         <!-- ======================================================= -->
-        <!-- SECCIÓ 2: HISTORIAL DE TIRADES                          -->
+        <!-- SECCIÓ 2: BITÀCORA DE TIRADES                           -->
         <!-- ======================================================= -->
         <section id="sec-historial" class="seccion hidden space-y-6">
             <div class="flex flex-wrap items-end justify-between gap-3">
@@ -511,41 +570,85 @@
                     <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Registre de sortides</p>
                     <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Bitàcora de tirades</h1>
                 </div>
-                <span id="comptador-tirades" class="text-xs font-medium px-3 py-1.5 rounded-full bg-mar-50 text-mar-700 border border-mar-200/80 tabular-nums">0 tirades</span>
-            </div>
-
-            <!-- Filtres ràpids -->
-            <div class="card-nautica">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div class="min-w-0">
-                        <label for="filtre-punt" class="label-campo">Punt de sonda</label>
-                        <select id="filtre-punt" class="input-campo tabular-nums">
-                            <option value="">Tots els punts</option>
-                        </select>
+                <div class="flex items-center gap-2">
+                    <!-- Controls d'escriptori: Vista Targetes/Taula + Exportar CSV -->
+                    <div class="hidden lg:inline-flex rounded-xl border border-carta-300 bg-carta-50 p-0.5" role="group" aria-label="Format de vista">
+                        <button type="button" class="chip-opcio active border-0 px-2.5 py-1 text-xs" data-vista-bitacora="targetes">Targetes</button>
+                        <button type="button" class="chip-opcio border-0 px-2.5 py-1 text-xs" data-vista-bitacora="taula">Taula</button>
                     </div>
-                    <div class="min-w-0">
-                        <label for="filtre-cebo" class="label-campo">Esquer</label>
-                        <select id="filtre-cebo" class="input-campo">
-                            <option value="">Tots els esquers</option>
-                        </select>
-                    </div>
-                    <div class="min-w-0">
-                        <label for="filtre-especie" class="label-campo">Espècie</label>
-                        <select id="filtre-especie" class="input-campo">
-                            <option value="">Totes les espècies</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="mt-3 flex justify-end">
-                    <button type="button" id="btn-netejar-filtres" class="hidden btn-secundario">
-                        Netejar filtres
+                    <button type="button" id="btn-exportar-csv" class="hidden lg:inline-flex btn-secundario bg-carta-50">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Exportar CSV</span>
                     </button>
+                    <span id="comptador-tirades" class="text-xs font-medium px-3 py-1.5 rounded-full bg-mar-50 text-mar-700 border border-mar-200/80 tabular-nums">0 tirades</span>
                 </div>
             </div>
 
-            <!-- Targetes d'historial -->
-            <div id="llista-tirades" class="space-y-4">
-                <p class="text-sm text-abis-400 italic">Carregant bitàcora...</p>
+            <div class="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+                <!-- Filtres (a dalt en mòbil, barra lateral fixa en escriptori) -->
+                <div class="card-nautica card-accent-mar lg:col-span-3 lg:sticky lg:top-20 space-y-3">
+                    <h2 class="hidden lg:flex card-titol text-lg">Filtres de cerca</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+                        <div class="min-w-0">
+                            <label for="filtre-punt" class="label-campo">Punt de sonda</label>
+                            <select id="filtre-punt" class="input-campo tabular-nums">
+                                <option value="">Tots els punts</option>
+                            </select>
+                        </div>
+                        <div class="min-w-0">
+                            <label for="filtre-cebo" class="label-campo">Esquer</label>
+                            <select id="filtre-cebo" class="input-campo">
+                                <option value="">Tots els esquers</option>
+                            </select>
+                        </div>
+                        <div class="min-w-0">
+                            <label for="filtre-especie" class="label-campo">Espècie</label>
+                            <select id="filtre-especie" class="input-campo">
+                                <option value="">Totes les espècies</option>
+                            </select>
+                        </div>
+                        <!-- Filtres avançats visibles en escriptori -->
+                        <div class="hidden lg:block min-w-0">
+                            <label for="filtre-vent" class="label-campo">Direcció del vent</label>
+                            <select id="filtre-vent" class="input-campo">
+                                <option value="">Tots els vents</option>
+                                <option value="N">N</option>
+                                <option value="NE">NE</option>
+                                <option value="E">E</option>
+                                <option value="SE">SE</option>
+                                <option value="S">S</option>
+                                <option value="SO">SO</option>
+                                <option value="O">O</option>
+                                <option value="NO">NO</option>
+                                <option value="Calma">Calma</option>
+                            </select>
+                        </div>
+                        <div class="hidden lg:grid lg:grid-cols-2 gap-2.5">
+                            <div class="min-w-0">
+                                <label for="filtre-data-des" class="label-campo">Des de</label>
+                                <input type="date" id="filtre-data-des" class="input-campo text-xs px-2.5 tabular-nums">
+                            </div>
+                            <div class="min-w-0">
+                                <label for="filtre-data-fins" class="label-campo">Fins a</label>
+                                <input type="date" id="filtre-data-fins" class="input-campo text-xs px-2.5 tabular-nums">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-1 flex justify-end">
+                        <button type="button" id="btn-netejar-filtres" class="hidden btn-secundario">
+                            Netejar filtres
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Targetes / Taula de la Bitàcora -->
+                <div id="llista-tirades" class="lg:col-span-9 space-y-4">
+                    <p class="text-sm text-abis-400 italic">Carregant bitàcora...</p>
+                </div>
             </div>
         </section>
 
@@ -558,63 +661,66 @@
                     <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Cartografia de marques</p>
                     <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Punts de sonda</h1>
                 </div>
-                <button type="button" id="btn-saltar-form-punt" class="btn-secundario">
+                <button type="button" id="btn-saltar-form-punt" class="lg:hidden btn-secundario">
                     + Nova marca
                 </button>
             </div>
 
-            <!-- Mapa interactiu sincronitzat amb la llista -->
-            <div id="card-mapa-punts" class="card-nautica space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-carta-200">
-                    <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900 flex items-center gap-2">
-                        <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
-                            <line x1="9" y1="3" x2="9" y2="18"/>
-                            <line x1="15" y1="6" x2="15" y2="21"/>
-                        </svg>
-                        <span>Mapa de marques</span>
-                    </h2>
-                    <div class="flex items-center gap-1.5">
-                        <div class="inline-flex rounded-xl border border-carta-300 bg-carta-100 p-0.5" role="group" aria-label="Capa del mapa">
-                            <button type="button" class="chip-opcio active border-0 px-2 py-1 text-[11px]" data-capa-mapa="nautica">Carta</button>
-                            <button type="button" class="chip-opcio border-0 px-2 py-1 text-[11px]" data-capa-mapa="satellit">Satèl·lit</button>
+            <div class="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+                <!-- Mapa interactiu (gran i fix a l'esquerra en escriptori) -->
+                <div id="card-mapa-punts" class="card-nautica card-accent-mar lg:col-span-7 xl:col-span-8 lg:sticky lg:top-20 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-carta-200">
+                        <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+                                <line x1="9" y1="3" x2="9" y2="18"/>
+                                <line x1="15" y1="6" x2="15" y2="21"/>
+                            </svg>
+                            <span>Mapa de marques</span>
+                        </h2>
+                        <div class="flex items-center gap-1.5">
+                            <div class="inline-flex rounded-xl border border-carta-300 bg-carta-100 p-0.5" role="group" aria-label="Capa del mapa">
+                                <button type="button" class="chip-opcio active border-0 px-2 py-1 text-[11px]" data-capa-mapa="nautica">Carta</button>
+                                <button type="button" class="chip-opcio border-0 px-2 py-1 text-[11px]" data-capa-mapa="satellit">Satèl·lit</button>
+                            </div>
+                            <button type="button" id="btn-marcar-mapa" class="btn-secundario whitespace-nowrap" title="Toca el mapa per omplir latitud i longitud">
+                                Marcar
+                            </button>
                         </div>
-                        <button type="button" id="btn-marcar-mapa" class="btn-secundario whitespace-nowrap" title="Toca el mapa per omplir latitud i longitud">
-                            Marcar
-                        </button>
                     </div>
+
+                    <p id="avis-marcar-mapa" class="hidden text-xs text-mar-700 bg-mar-50 border border-mar-200/80 rounded-xl px-3 py-2">
+                        Toca qualsevol punt del mapa per omplir automàticament la latitud i longitud al formulari.
+                    </p>
+
+                    <div id="mapa-punts" class="h-72 sm:h-80 lg:h-[620px] xl:h-[700px] w-full rounded-xl overflow-hidden border border-carta-300"></div>
+
+                    <p id="mapa-offline-avis" class="hidden text-xs text-abis-400 italic">
+                        Mapa no disponible sense connexió. La llista de marques continua totalment operativa.
+                    </p>
                 </div>
 
-                <p id="avis-marcar-mapa" class="hidden text-xs text-mar-700 bg-mar-50 border border-mar-200/80 rounded-xl px-3 py-2">
-                    Toca qualsevol punt del mapa per omplir automàticament la latitud i longitud al formulari.
-                </p>
-
-                <div id="mapa-punts" class="h-72 sm:h-80 w-full rounded-xl overflow-hidden border border-carta-300"></div>
-
-                <p id="mapa-offline-avis" class="hidden text-xs text-abis-400 italic">
-                    Mapa no disponible sense connexió. La llista de marques continua totalment operativa.
-                </p>
-            </div>
-
-            <!-- Llista de marques guardades (filtrada i compacta en fer zoom al mapa) -->
-            <div class="card-nautica">
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-carta-200 mb-3">
-                    <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900">Marques registrades</h2>
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="btn-veure-tots-punts" class="hidden btn-secundario">
-                            Veure tots
-                        </button>
-                        <span id="comptador-punts" class="text-xs font-medium px-2.5 py-1 rounded-full bg-mar-50 text-mar-700 border border-mar-200/80 tabular-nums">0 punts</span>
+                <!-- Columna dreta en escriptori: Llista de marques + Formulari -->
+                <div class="lg:col-span-5 xl:col-span-4 space-y-6">
+                    <!-- Llista de marques guardades (filtrada i compacta en fer zoom al mapa) -->
+                    <div class="card-nautica card-accent-llauto">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-carta-200 mb-3">
+                            <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900">Marques registrades</h2>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-veure-tots-punts" class="hidden btn-secundario">
+                                    Veure tots
+                                </button>
+                                <span id="comptador-punts" class="text-xs font-medium px-2.5 py-1 rounded-full bg-mar-50 text-mar-700 border border-mar-200/80 tabular-nums">0 punts</span>
+                            </div>
+                        </div>
+                        <p id="info-filtre-mapa" class="hidden text-xs text-mar-700 mb-3"></p>
+                        <div id="llista-punts" class="space-y-2.5 lg:max-h-72 lg:overflow-y-auto lg:pr-1">
+                            <p class="text-sm text-abis-400 italic">Carregant marques...</p>
+                        </div>
                     </div>
-                </div>
-                <p id="info-filtre-mapa" class="hidden text-xs text-mar-700 mb-3"></p>
-                <div id="llista-punts" class="space-y-2.5">
-                    <p class="text-sm text-abis-400 italic">Carregant marques...</p>
-                </div>
-            </div>
 
-            <!-- Formulari nou punt / editar punt -->
-            <form id="form-punto" class="card-nautica space-y-4">
+                    <!-- Formulari nou punt / editar punt -->
+                    <form id="form-punto" class="card-nautica card-accent-posidonia space-y-4">
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200 mb-4">
                     <h2 class="font-serif text-lg sm:text-xl font-semibold text-abis-900 flex items-center gap-2 min-w-0">
                         <svg class="w-5 h-5 text-llauto-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -739,7 +845,9 @@
                         <span>Guardar marca de sonda</span>
                     </button>
                 </div>
-            </form>
+                    </form>
+                </div>
+            </div>
         </section>
 
         <!-- ======================================================= -->
@@ -761,7 +869,7 @@
 
     <!-- Peu de pàgina discret i mariner -->
     <footer class="border-t border-carta-300/70 bg-carta-50/70 mt-10">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-1.5 text-xs text-abis-400">
+        <div class="max-w-3xl lg:max-w-none mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-4 flex flex-col sm:flex-row items-center justify-between gap-1.5 text-xs text-abis-400">
             <p class="font-serif italic text-sm text-abis-500">BitaRec — Cada sortida deixa la seva marca.</p>
             <p>Dades guardades en local (MariaDB)</p>
         </div>

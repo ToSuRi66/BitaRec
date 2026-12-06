@@ -62,6 +62,9 @@ let catalegCebos = [];
 let editingPuntId = null;
 let editingTiradaId = null;
 let syncingOffline = false;
+let vistaBitacora = 'targetes';
+let catalegTabActiu = 'cebos';
+let ultimesTiradesFiltrades = [];
 
 // Estat del mapa Leaflet
 let mapaPunts = null;
@@ -1220,23 +1223,23 @@ function renderitzarEstadistiques(stats) {
         return;
     }
 
-    // 1. Targetes KPI
+    // 1. Targetes KPI (amb accents de color nàutics)
     const kpiHtml = `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="card-nautica p-4 text-center">
-                <p class="text-[11px] uppercase tracking-wider text-abis-400 font-semibold">Tirades</p>
+            <div class="card-nautica kpi-mar p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-mar-700 font-semibold">Tirades</p>
                 <p class="font-serif text-3xl font-semibold text-mar-700 mt-1 tabular-nums">${r.total_tirades}</p>
             </div>
-            <div class="card-nautica p-4 text-center">
-                <p class="text-[11px] uppercase tracking-wider text-abis-400 font-semibold">Dies de pesca</p>
-                <p class="font-serif text-3xl font-semibold text-abis-900 mt-1 tabular-nums">${r.dies_pesca}</p>
+            <div class="card-nautica kpi-llauto p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-llauto-600 font-semibold">Dies de pesca</p>
+                <p class="font-serif text-3xl font-semibold text-llauto-600 mt-1 tabular-nums">${r.dies_pesca}</p>
             </div>
-            <div class="card-nautica p-4 text-center">
-                <p class="text-[11px] uppercase tracking-wider text-abis-400 font-semibold">Captures</p>
+            <div class="card-nautica kpi-posidonia p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-posidonia-700 font-semibold">Captures</p>
                 <p class="font-serif text-3xl font-semibold text-posidonia-700 mt-1 tabular-nums">${r.total_captures}</p>
             </div>
-            <div class="card-nautica p-4 text-center">
-                <p class="text-[11px] uppercase tracking-wider text-abis-400 font-semibold">&lt; Mínima</p>
+            <div class="card-nautica kpi-boia p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-boia-700 font-semibold">&lt; Mínima</p>
                 <p class="font-serif text-3xl font-semibold text-boia-700 mt-1 tabular-nums">${r.percent_sota_minima}%</p>
             </div>
         </div>
@@ -1347,21 +1350,19 @@ function renderitzarEstadistiques(stats) {
     container.innerHTML = `
         ${kpiHtml}
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div class="card-nautica space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="card-nautica card-accent-llauto space-y-3">
                 <h2 class="card-titol">Millors punts de sonda</h2>
                 <div class="space-y-3">${puntsRows}</div>
                 <p class="text-[11px] text-abis-400 pt-1">Toca un punt per filtrar les seves tirades a la Bitàcora.</p>
             </div>
 
-            <div class="card-nautica space-y-3">
+            <div class="card-nautica card-accent-mar space-y-3">
                 <h2 class="card-titol">Espècies més capturades</h2>
                 <div class="space-y-3">${especiesRows}</div>
             </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div class="card-nautica space-y-3">
+            <div class="card-nautica card-accent-posidonia space-y-3 md:col-span-2 lg:col-span-1">
                 <h2 class="card-titol">Rendiment d'esquers</h2>
                 <div class="p-3 rounded-xl bg-carta-100 border border-carta-200 space-y-1.5">
                     <div class="flex items-center justify-between text-xs font-medium">
@@ -1374,34 +1375,36 @@ function renderitzarEstadistiques(stats) {
                 </div>
                 <div class="space-y-3 pt-1">${esquersRows}</div>
             </div>
+        </div>
 
-            <div class="card-nautica space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="card-nautica card-accent-mar space-y-3">
                 <h2 class="card-titol">Franges horàries</h2>
                 <div class="space-y-3">${frangesRows}</div>
             </div>
-        </div>
 
-        <div class="card-nautica space-y-4">
-            <h2 class="card-titol">Patrons i condicions</h2>
-            <div class="space-y-1.5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Columna d'aigua</p>
-                <div class="flex flex-wrap gap-1.5">${columnaPills}</div>
-            </div>
-            <div class="space-y-1.5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Distribució de talles</p>
-                <div class="flex flex-wrap gap-1.5">${tallaPills}</div>
-            </div>
-            <div class="space-y-1.5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Marea</p>
-                <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_marea, 'marea')}</div>
-            </div>
-            <div class="space-y-1.5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Vent</p>
-                <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_vent, 'vent')}</div>
-            </div>
-            <div class="space-y-1.5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Estat del cel</p>
-                <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_cel, 'cel')}</div>
+            <div class="card-nautica card-accent-llauto space-y-4">
+                <h2 class="card-titol">Patrons i condicions</h2>
+                <div class="space-y-1.5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Columna d'aigua</p>
+                    <div class="flex flex-wrap gap-1.5">${columnaPills}</div>
+                </div>
+                <div class="space-y-1.5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Distribució de talles</p>
+                    <div class="flex flex-wrap gap-1.5">${tallaPills}</div>
+                </div>
+                <div class="space-y-1.5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Marea</p>
+                    <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_marea, 'marea')}</div>
+                </div>
+                <div class="space-y-1.5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Vent</p>
+                    <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_vent, 'vent')}</div>
+                </div>
+                <div class="space-y-1.5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Estat del cel</p>
+                    <div class="flex flex-wrap gap-1.5">${renderCondPills(stats.per_cel, 'cel')}</div>
+                </div>
             </div>
         </div>
     `;
@@ -1475,6 +1478,8 @@ async function carregarEsquers(selectedId = null) {
     if (previ && cebos.some((c) => String(c.id) === String(previ))) {
         select.value = String(previ);
     }
+
+    renderitzarDesktopCataleg();
 }
 
 async function carregarEspecies(selectedId = null) {
@@ -1520,6 +1525,291 @@ async function carregarEspecies(selectedId = null) {
     if (previ && especies.some((e) => String(e.id) === String(previ))) {
         select.value = String(previ);
     }
+
+    renderitzarDesktopCataleg();
+}
+
+// =======================================================
+// FUNCIONS EXCLUSIVES D'ESCRIPTORI (SIDEBAR, CATÀLEGS, CSV, TAULA)
+// =======================================================
+function actualitzarDesktopResum(tirades) {
+    const kpiBox = document.getElementById('desktop-kpi-resum');
+    const feedBox = document.getElementById('desktop-ultimes-tirades');
+
+    if (kpiBox) {
+        const totalCaptures = tirades.reduce((acc, t) => acc + (t.especies?.length || 0), 0);
+        kpiBox.innerHTML = `
+            <span class="px-2.5 py-1 rounded-full kpi-llauto border text-llauto-600 text-xs font-semibold tabular-nums">${catalegPunts.length} punts</span>
+            <span class="px-2.5 py-1 rounded-full kpi-mar border text-mar-700 text-xs font-semibold tabular-nums">${tirades.length} tirades</span>
+            <span class="px-2.5 py-1 rounded-full kpi-posidonia border text-posidonia-700 text-xs font-semibold tabular-nums">${totalCaptures} captures</span>
+        `;
+    }
+
+    if (!feedBox) return;
+
+    const recents = tirades.slice(0, 5);
+    if (recents.length === 0) {
+        feedBox.innerHTML = '<p class="text-xs text-abis-400 italic">Encara no hi ha tirades registrades.</p>';
+        return;
+    }
+
+    feedBox.innerHTML = recents
+        .map((t) => {
+            const num = String(t.numero_sonda).padStart(3, '0');
+            const franja = momentDelDia(t.fecha_hora);
+            const dataCurta = formatDataHora(t.fecha_hora);
+            const espNames =
+                t.especies && t.especies.length > 0
+                    ? t.especies.map((e) => e.especie_nombre).join(', ')
+                    : 'Sense captura';
+
+            return `
+                <div class="p-3 rounded-xl bg-carta-100 border border-carta-300/80 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded-md bg-llauto-50 border border-llauto-200 text-llauto-600 text-[11px] font-semibold tabular-nums">
+                            Punt ${escapeHtml(num)}${t.punto_nombre ? ` · ${escapeHtml(t.punto_nombre)}` : ''}
+                        </span>
+                        <span class="text-[11px] text-abis-400 tabular-nums">${escapeHtml(dataCurta)}${franja ? ` · ${escapeHtml(franja)}` : ''}</span>
+                    </div>
+                    <p class="text-xs text-abis-700 truncate">
+                        <strong class="text-posidonia-700">${escapeHtml(t.cebo_nombre)}</strong> · ${escapeHtml(espNames)}
+                    </p>
+                    <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                        <button type="button" class="btn-secundario py-1 px-2 text-[11px]" data-desktop-copiar="${escapeHtml(t.id)}">
+                            Copiar condicions
+                        </button>
+                        <button type="button" class="btn-secundario py-1 px-2 text-[11px]" data-desktop-editar="${escapeHtml(t.id)}">
+                            Editar
+                        </button>
+                    </div>
+                </div>
+            `;
+        })
+        .join('');
+
+    feedBox.querySelectorAll('[data-desktop-copiar]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const t = recents.find((item) => String(item.id) === String(btn.dataset.desktopCopiar));
+            if (!t) return;
+            aplicarCondicionsDeTirada(t);
+        });
+    });
+
+    feedBox.querySelectorAll('[data-desktop-editar]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            iniciarEdicioTirada(btn.dataset.desktopEditar);
+        });
+    });
+}
+
+function aplicarCondicionsDeTirada(t) {
+    const setSelectIfExists = (id, value) => {
+        const el = document.getElementById(id);
+        if (!el || value === null || value === undefined) return;
+        const strVal = String(value);
+        if (Array.from(el.options).some((opt) => opt.value === strVal)) {
+            el.value = strVal;
+        }
+    };
+    const setInputValue = (id, value) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = value !== null && value !== undefined ? String(value) : '';
+    };
+
+    amagarCampsExtensibles();
+    setSelectIfExists('punto-id', t.punto_id);
+    carregarResumPunt(document.getElementById('punto-id')?.value || '');
+    setSelectIfExists('cebo-id', t.cebo_id);
+    setInputValue('rumbo-grados', t.rumbo_grados);
+    setInputValue('velocidad-nudos', t.velocidad_nudos);
+    setInputValue('viento-dir', t.viento_dir);
+    setInputValue('viento-nudos', t.viento_nudos);
+    setSelectIfExists('mar-estado', t.mar_estado);
+    setSelectIfExists('marea-estado', t.marea_estado);
+    establirEstatCel(t.cielo_estado);
+    document.getElementById('viento-dir')?.dispatchEvent(new Event('input'));
+
+    const num = String(t.numero_sonda).padStart(3, '0');
+    mostrarToast(`Condicions copiades del Punt ${num}.`, 'info');
+}
+
+function renderitzarDesktopCataleg() {
+    const listEl = document.getElementById('desktop-llista-cataleg');
+    const inputEl = document.getElementById('input-desktop-cataleg');
+    const natWrap = document.getElementById('wrap-desktop-cebo-nat');
+    if (!listEl) return;
+
+    const esCebos = catalegTabActiu === 'cebos';
+    if (inputEl) inputEl.placeholder = esCebos ? 'Nou esquer...' : 'Nova espècie...';
+    if (natWrap) natWrap.classList.toggle('hidden', !esCebos);
+
+    const items = esCebos ? catalegCebos : catalegEspecies;
+    if (items.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-abis-400 italic">Catàleg buit.</p>';
+        return;
+    }
+
+    listEl.innerHTML = items
+        .map((item) => {
+            const badgeClass = esCebos
+                ? item.es_natural
+                    ? 'bg-posidonia-50 border-posidonia-200 text-posidonia-700'
+                    : 'bg-mar-50 border-mar-200 text-mar-700'
+                : 'bg-mar-50 border-mar-200 text-mar-700';
+            const suffix = esCebos && !item.es_natural ? ' (art.)' : '';
+            return `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${badgeClass}">
+                    <span>${escapeHtml(item.nombre)}${suffix}</span>
+                    <button type="button"
+                            data-del-cataleg-id="${escapeHtml(item.id)}"
+                            data-del-cataleg-nom="${escapeHtml(item.nombre)}"
+                            title="Eliminar ${escapeHtml(item.nombre)}"
+                            class="opacity-65 hover:opacity-100 hover:text-boia-700 cursor-pointer leading-none">×</button>
+                </span>
+            `;
+        })
+        .join('');
+
+    listEl.querySelectorAll('[data-del-cataleg-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.delCatalegId;
+            const nom = btn.dataset.delCatalegNom;
+            const tipus = catalegTabActiu;
+            if (!window.confirm(`Vols eliminar "${nom}" del catàleg?`)) return;
+            try {
+                await apiFetch(`/${tipus}/${id}`, { method: 'DELETE' });
+                await (tipus === 'cebos' ? carregarEsquers() : carregarEspecies());
+                mostrarToast(`"${nom}" eliminat del catàleg.`, 'ok');
+            } catch (error) {
+                mostrarToast(error.message, 'error');
+            }
+        });
+    });
+}
+
+function configurarDesktopControls() {
+    document.getElementById('btn-desktop-veure-bitacora')?.addEventListener('click', () => {
+        mostrarSeccion('historial');
+    });
+
+    document.querySelectorAll('[data-cataleg-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            catalegTabActiu = btn.dataset.catalegTab;
+            document.querySelectorAll('[data-cataleg-tab]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.catalegTab === catalegTabActiu);
+            });
+            renderitzarDesktopCataleg();
+        });
+    });
+
+    document.getElementById('form-desktop-cataleg')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const input = document.getElementById('input-desktop-cataleg');
+        const nom = String(input?.value || '').trim();
+        if (!nom) return;
+
+        try {
+            if (catalegTabActiu === 'cebos') {
+                const esNat = Boolean(document.getElementById('check-desktop-cebo-nat')?.checked);
+                await apiFetch('/cebos', {
+                    method: 'POST',
+                    body: JSON.stringify({ nombre: nom, es_natural: esNat }),
+                });
+                await carregarEsquers();
+            } else {
+                await apiFetch('/especies', {
+                    method: 'POST',
+                    body: JSON.stringify({ nombre: nom }),
+                });
+                await carregarEspecies();
+            }
+            if (input) input.value = '';
+            mostrarToast(`"${nom}" afegit al catàleg.`, 'ok');
+        } catch (error) {
+            mostrarToast(error.message, 'error');
+        }
+    });
+
+    document.querySelectorAll('[data-vista-bitacora]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            vistaBitacora = btn.dataset.vistaBitacora;
+            document.querySelectorAll('[data-vista-bitacora]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.vistaBitacora === vistaBitacora);
+            });
+            carregarHistorial();
+        });
+    });
+
+    document.getElementById('btn-exportar-csv')?.addEventListener('click', exportarBitacoraCSV);
+}
+
+function exportarBitacoraCSV() {
+    if (!ultimesTiradesFiltrades || ultimesTiradesFiltrades.length === 0) {
+        mostrarToast('No hi ha tirades per exportar amb els filtres actuals.', 'info');
+        return;
+    }
+
+    const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = [
+        'Data i hora',
+        'Franja',
+        'Punt',
+        'Nom punt',
+        'Profunditat (m)',
+        'Fons',
+        'Esquer',
+        'Rumb (°)',
+        'Deriva (nus)',
+        'Vent dir.',
+        'Vent (nus)',
+        'Mar',
+        'Marea',
+        'Cel',
+        'Espècies',
+        'Notes',
+    ];
+
+    const rows = ultimesTiradesFiltrades.map((t) => {
+        const espStr = (t.especies || [])
+            .map(
+                (e) =>
+                    `${e.especie_nombre} (${LABELS_ACTIVITAT[e.actividad] || e.actividad} / ${LABELS_TALLA[e.talla] || e.talla} / ${LABELS_COLUMNA[e.altura_fondo] || e.altura_fondo})`
+            )
+            .join('; ');
+        return [
+            formatDataHora(t.fecha_hora),
+            momentDelDia(t.fecha_hora),
+            `Punt ${String(t.numero_sonda).padStart(3, '0')}`,
+            t.punto_nombre || '',
+            t.profundidad_m ?? '',
+            t.punto_tipo_fondo || '',
+            t.cebo_nombre || '',
+            t.rumbo_grados ?? '',
+            t.velocidad_nudos ?? '',
+            t.viento_dir || '',
+            t.viento_nudos ?? '',
+            t.mar_estado || '',
+            t.marea_estado || '',
+            t.cielo_estado || '',
+            espStr,
+            t.notas || '',
+        ]
+            .map(csvEscape)
+            .join(',');
+    });
+
+    const csvContent = `\uFEFF${headers.map(csvEscape).join(',')}\r\n${rows.join('\r\n')}`;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bitarec-bitacora-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    mostrarToast(`Exportades ${ultimesTiradesFiltrades.length} tirades a CSV.`, 'ok');
 }
 
 // =======================================================
@@ -1688,7 +1978,7 @@ function renderitzarHistorial(tirades, teFiltres) {
                 : '';
 
             return `
-                <article class="card-nautica space-y-3">
+                <article class="card-nautica card-accent-llauto space-y-3">
                     <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-carta-200">
                         <div class="flex flex-wrap items-center gap-2 min-w-0">
                             <span class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums">
@@ -1731,7 +2021,74 @@ function renderitzarHistorial(tirades, teFiltres) {
         })
         .join('');
 
-    llista.innerHTML = pendentsHtml + cardsHtml;
+    const esDesktopTaula = vistaBitacora === 'taula' && window.innerWidth >= 1024 && tirades.length > 0;
+    if (esDesktopTaula) {
+        const tableRows = tirades
+            .map((t) => {
+                const num = String(t.numero_sonda).padStart(3, '0');
+                const franja = momentDelDia(t.fecha_hora);
+                const meteoParts = [t.viento_dir ? `${t.viento_dir}${t.viento_nudos !== null ? ` ${t.viento_nudos}n` : ''}` : null, t.mar_estado, t.cielo_estado].filter(Boolean);
+                const espHtml =
+                    t.especies && t.especies.length > 0
+                        ? t.especies
+                              .map((e) => {
+                                  const esInf = e.talla === 'Inferior minima';
+                                  return `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium mr-1 mb-1 ${
+                                      esInf
+                                          ? 'bg-boia-50 text-boia-700 border border-boia-200'
+                                          : 'bg-mar-50 text-mar-700 border border-mar-200/80'
+                                  }">${escapeHtml(e.especie_nombre)} (${escapeHtml(LABELS_TALLA[e.talla] || e.talla)})</span>`;
+                              })
+                              .join('')
+                        : '<span class="text-xs text-abis-400 italic">—</span>';
+
+                return `
+                    <tr class="border-t border-carta-200 hover:bg-carta-100/70 transition-colors">
+                        <td class="px-3 py-2.5 text-xs text-abis-500 tabular-nums whitespace-nowrap">
+                            <div>${escapeHtml(formatDataHora(t.fecha_hora))}</div>
+                            ${franja ? `<div class="text-[11px] text-abis-400">${escapeHtml(franja)}</div>` : ''}
+                        </td>
+                        <td class="px-3 py-2.5 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-md bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums">Punt ${escapeHtml(num)}</span>
+                            ${t.punto_nombre ? `<div class="text-[11px] text-abis-500 mt-0.5">${escapeHtml(t.punto_nombre)}</div>` : ''}
+                        </td>
+                        <td class="px-3 py-2.5 text-xs font-medium text-posidonia-700 whitespace-nowrap">${escapeHtml(t.cebo_nombre)}</td>
+                        <td class="px-3 py-2.5 text-xs text-abis-700">${escapeHtml(meteoParts.join(' · ') || '—')}</td>
+                        <td class="px-3 py-2.5">${espHtml}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap text-right">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" class="btn-secundario px-2 py-1 text-[11px]" data-editar-tirada="${escapeHtml(t.id)}">Editar</button>
+                                <button type="button" class="btn-secundario px-2 py-1 text-[11px] text-boia-700" data-eliminar-tirada="${escapeHtml(t.id)}" data-eliminar-punt-num="${escapeHtml(num)}">×</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            })
+            .join('');
+
+        llista.innerHTML = `
+            ${pendentsHtml}
+            <div class="card-nautica card-accent-llauto p-0 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-carta-100 text-[11px] uppercase tracking-wider text-abis-500">
+                            <tr>
+                                <th class="px-3 py-2.5 font-semibold">Data</th>
+                                <th class="px-3 py-2.5 font-semibold">Punt</th>
+                                <th class="px-3 py-2.5 font-semibold">Esquer</th>
+                                <th class="px-3 py-2.5 font-semibold">Meteo</th>
+                                <th class="px-3 py-2.5 font-semibold">Captures</th>
+                                <th class="px-3 py-2.5 font-semibold text-right">Accions</th>
+                            </tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    } else {
+        llista.innerHTML = `${pendentsHtml}<div class="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">${cardsHtml}</div>`;
+    }
 
     llista.querySelectorAll('[data-descartar-offline]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1776,9 +2133,12 @@ async function carregarHistorial() {
     const filtrePunt = document.getElementById('filtre-punt')?.value || '';
     const filtreCebo = document.getElementById('filtre-cebo')?.value || '';
     const filtreEspecie = document.getElementById('filtre-especie')?.value || '';
+    const filtreVent = document.getElementById('filtre-vent')?.value || '';
+    const filtreDataDes = document.getElementById('filtre-data-des')?.value || '';
+    const filtreDataFins = document.getElementById('filtre-data-fins')?.value || '';
     const btnNetejar = document.getElementById('btn-netejar-filtres');
 
-    const teFiltres = Boolean(filtrePunt || filtreCebo || filtreEspecie);
+    const teFiltres = Boolean(filtrePunt || filtreCebo || filtreEspecie || filtreVent || filtreDataDes || filtreDataFins);
     if (btnNetejar) btnNetejar.classList.toggle('hidden', !teFiltres);
 
     const params = new URLSearchParams();
@@ -1788,15 +2148,39 @@ async function carregarHistorial() {
 
     const qs = params.toString();
 
+    const aplicarFiltresExtra = (llista) =>
+        llista.filter((t) => {
+            if (filtreVent && String(t.viento_dir || '').trim().toLowerCase() !== filtreVent.toLowerCase()) {
+                return false;
+            }
+            if (filtreDataDes || filtreDataFins) {
+                const d = new Date(t.fecha_hora);
+                if (Number.isNaN(d.getTime())) return false;
+                const isoDay = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                if (filtreDataDes && isoDay < filtreDataDes) return false;
+                if (filtreDataFins && isoDay > filtreDataFins) return false;
+            }
+            return true;
+        });
+
     try {
         const tirades = await apiFetch(`/tiradas${qs ? `?${qs}` : ''}`);
-        if (!teFiltres) guardarCacheLocal('tiradas', tirades);
-        renderitzarHistorial(tirades, teFiltres);
+        if (!qs) {
+            guardarCacheLocal('tiradas', tirades);
+            actualitzarDesktopResum(tirades);
+        }
+        const filtrades = aplicarFiltresExtra(tirades);
+        ultimesTiradesFiltrades = filtrades;
+        renderitzarHistorial(filtrades, teFiltres);
     } catch (error) {
-        const cached = !teFiltres ? llegirCacheLocal('tiradas') : null;
+        const cached = !qs ? llegirCacheLocal('tiradas') : null;
         if (cached) {
-            renderitzarHistorial(cached, false);
+            actualitzarDesktopResum(cached);
+            const filtrades = aplicarFiltresExtra(cached);
+            ultimesTiradesFiltrades = filtrades;
+            renderitzarHistorial(filtrades, teFiltres);
         } else {
+            ultimesTiradesFiltrades = [];
             renderitzarHistorial([], teFiltres);
             mostrarToast(`No s'ha pogut carregar la bitàcora: ${error.message}`, 'error');
         }
@@ -1807,16 +2191,22 @@ function configurarFiltresHistorial() {
     const filtrePunt = document.getElementById('filtre-punt');
     const filtreCebo = document.getElementById('filtre-cebo');
     const filtreEspecie = document.getElementById('filtre-especie');
+    const filtreVent = document.getElementById('filtre-vent');
+    const filtreDataDes = document.getElementById('filtre-data-des');
+    const filtreDataFins = document.getElementById('filtre-data-fins');
     const btnNetejar = document.getElementById('btn-netejar-filtres');
 
-    filtrePunt?.addEventListener('change', carregarHistorial);
-    filtreCebo?.addEventListener('change', carregarHistorial);
-    filtreEspecie?.addEventListener('change', carregarHistorial);
+    [filtrePunt, filtreCebo, filtreEspecie, filtreVent, filtreDataDes, filtreDataFins].forEach((el) => {
+        el?.addEventListener('change', carregarHistorial);
+    });
 
     btnNetejar?.addEventListener('click', () => {
         if (filtrePunt) filtrePunt.value = '';
         if (filtreCebo) filtreCebo.value = '';
         if (filtreEspecie) filtreEspecie.value = '';
+        if (filtreVent) filtreVent.value = '';
+        if (filtreDataDes) filtreDataDes.value = '';
+        if (filtreDataFins) filtreDataFins.value = '';
         carregarHistorial();
     });
 }
@@ -2476,5 +2866,6 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarBotoMeteo();
     configurarFormulariTirada();
     configurarUltimesCondicions();
-    carregarCatalegs().then(() => sincronitzarCuaOffline(true));
+    configurarDesktopControls();
+    carregarCatalegs().then(() => Promise.all([carregarHistorial(), sincronitzarCuaOffline(true)]));
 });

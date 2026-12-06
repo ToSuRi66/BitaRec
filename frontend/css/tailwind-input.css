@@ -305,6 +305,15 @@ html[data-theme="sol"] .nav-pill.active {
     animation: toastIn 0.2s ease-out forwards;
 }
 
+/* Cinta nàutica superior d'escriptori (més color sense enlluernar en mode Sonda) */
+.ribbon-nautica {
+    background: linear-gradient(90deg, rgb(var(--c-mar-600)) 0%, rgb(var(--c-mar-400)) 45%, rgb(var(--c-posidonia-600)) 75%, rgb(var(--c-llauto-500)) 100%);
+}
+
+html[data-theme="sonda"] .ribbon-nautica {
+    background: linear-gradient(90deg, #4A0F0D 0%, #8A241E 50%, #4A0F0D 100%);
+}
+
 @layer components {
     .nav-pill {
         @apply inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-sm font-medium text-abis-500 hover:text-abis-900 hover:bg-carta-200/70 transition-colors cursor-pointer whitespace-nowrap;
@@ -316,6 +325,38 @@ html[data-theme="sol"] .nav-pill.active {
 
     .card-nautica {
         @apply bg-carta-50 border border-carta-300/90 rounded-2xl p-5 sm:p-6 shadow-sm;
+    }
+
+    .card-accent-mar {
+        @apply lg:border-t-[3px] lg:border-t-mar-500;
+    }
+
+    .card-accent-llauto {
+        @apply lg:border-t-[3px] lg:border-t-llauto-500;
+    }
+
+    .card-accent-posidonia {
+        @apply lg:border-t-[3px] lg:border-t-posidonia-600;
+    }
+
+    .card-accent-boia {
+        @apply lg:border-t-[3px] lg:border-t-boia-600;
+    }
+
+    .kpi-mar {
+        @apply bg-mar-50/75 border-mar-200/90;
+    }
+
+    .kpi-llauto {
+        @apply bg-llauto-50/75 border-llauto-200/90;
+    }
+
+    .kpi-posidonia {
+        @apply bg-posidonia-50/75 border-posidonia-200/90;
+    }
+
+    .kpi-boia {
+        @apply bg-boia-50/75 border-boia-200/90;
     }
 
     .card-titol {
