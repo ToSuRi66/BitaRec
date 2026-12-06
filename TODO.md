@@ -7,7 +7,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 ## P1 — Prioritat alta (valor immediat a bord)
 
 ### Connectivitat i seguretat mòbil
-- [x] **Accés HTTPS via Tailscale (`tailscale serve`):** exposat `http://127.0.0.1:2222` amb HTTPS automàtic al tailnet (`https://beast-tosuri66.tail292308.ts.net/`), mantenint la convivència amb altres serveis de la LAN *(recordatori: canviar contrasenyes per defecte del `.env` local quan vulguis)*.
+- [x] **Accés HTTPS via Tailscale (`tailscale serve`):** exposat `http://127.0.0.1:2222` amb HTTPS automàtic al tailnet (`https://<nom-pc>.<tailnet>.ts.net/`), mantenint la convivència amb altres serveis de la LAN *(recordatori: canviar contrasenyes per defecte del `.env` local quan vulguis)*.
 - [x] **Mode offline / PWA (alta mar sense cobertura):** manifest instal·lable (`manifest.json` + icones `192`/`512` PNG i SVG), *Service Worker* (`sw.js` amb cau de l'app shell i catàlegs) i cua local (`localStorage`) que desa tirades sense cobertura, les mostra com a «Pendent offline» a la *Bitàcora* i les sincronitza automàticament en recuperar connexió.
 
 ### Punts de sonda
