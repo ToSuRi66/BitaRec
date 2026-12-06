@@ -83,7 +83,7 @@
                         <circle cx="12" cy="12" r="9"/>
                         <polyline points="12 7 12 12 15.5 14"/>
                     </svg>
-                    <span>Historial</span>
+                    <span>Bitàcora</span>
                 </button>
                 <button type="button" class="nav-pill" data-seccion="punto">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -123,14 +123,25 @@
         <!-- ======================================================= -->
         <section id="sec-captura" class="seccion">
             <div class="mb-5">
-                <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Nova entrada a la bitàcora</p>
-                <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Registrar una tirada</h1>
+                <p id="eyebrow-captura" class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Nova entrada a la bitàcora</p>
+                <h1 id="titol-captura" class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Registrar una tirada</h1>
+            </div>
+
+            <!-- Barra d'avís quan s'està editant una tirada existent -->
+            <div id="barra-edicio-tirada" class="hidden mb-5 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-llauto-50 border border-llauto-200">
+                <div class="min-w-0">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-llauto-600">Mode edició</p>
+                    <p id="resum-edicio-tirada" class="text-xs text-abis-700 truncate tabular-nums"></p>
+                </div>
+                <button type="button" id="btn-cancelar-edicio-tirada" class="btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
+                    Cancel·lar
+                </button>
             </div>
 
             <!-- Barra ràpida: repetir condicions de l'última tirada -->
             <div id="barra-ultimes-condicions" class="hidden mb-5 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-mar-50/80 border border-mar-200/80">
                 <div class="min-w-0">
-                    <p class="text-[11px] uppercase tracking-wider font-semibold text-mar-700">Última jornada</p>
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-mar-700">Última tirada</p>
                     <p id="resum-ultimes-condicions" class="text-xs text-abis-700 truncate tabular-nums"></p>
                 </div>
                 <button type="button" id="btn-mateixes-condicions" class="btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
@@ -365,7 +376,8 @@
                         <div>
                             <span class="label-campo">Talla</span>
                             <input type="hidden" id="talla" name="talla" value="Mediano">
-                            <div class="grid grid-cols-3 gap-1.5" data-pill-group="talla">
+                            <div class="grid grid-cols-2 gap-1.5" data-pill-group="talla">
+                                <button type="button" class="chip-opcio text-center" data-value="Inferior minima">&lt; Mínima</button>
                                 <button type="button" class="chip-opcio text-center" data-value="Pequeño">Petit</button>
                                 <button type="button" class="chip-opcio active text-center" data-value="Mediano">Mitjà</button>
                                 <button type="button" class="chip-opcio text-center" data-value="Grande">Gran</button>
@@ -430,22 +442,28 @@
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Registre de sortides</p>
-                    <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Historial de tirades</h1>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Bitàcora de tirades</h1>
                 </div>
                 <span id="comptador-tirades" class="text-xs font-medium px-3 py-1.5 rounded-full bg-mar-50 text-mar-700 border border-mar-200/80 tabular-nums">0 tirades</span>
             </div>
 
             <!-- Filtres ràpids -->
             <div class="card-nautica">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label for="filtre-punt" class="label-campo">Filtrar per punt de sonda</label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="min-w-0">
+                        <label for="filtre-punt" class="label-campo">Punt de sonda</label>
                         <select id="filtre-punt" class="input-campo tabular-nums">
                             <option value="">Tots els punts</option>
                         </select>
                     </div>
-                    <div>
-                        <label for="filtre-especie" class="label-campo">Filtrar per espècie</label>
+                    <div class="min-w-0">
+                        <label for="filtre-cebo" class="label-campo">Esquer</label>
+                        <select id="filtre-cebo" class="input-campo">
+                            <option value="">Tots els esquers</option>
+                        </select>
+                    </div>
+                    <div class="min-w-0">
+                        <label for="filtre-especie" class="label-campo">Espècie</label>
                         <select id="filtre-especie" class="input-campo">
                             <option value="">Totes les espècies</option>
                         </select>
@@ -460,7 +478,7 @@
 
             <!-- Targetes d'historial -->
             <div id="llista-tirades" class="space-y-4">
-                <p class="text-sm text-abis-400 italic">Carregant historial...</p>
+                <p class="text-sm text-abis-400 italic">Carregant bitàcora...</p>
             </div>
         </section>
 
@@ -481,7 +499,7 @@
                             <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
                             <circle cx="12" cy="10" r="3"/>
                         </svg>
-                        <span class="truncate">Afegir nova marca</span>
+                        <span id="titol-form-punt" class="truncate">Afegir nova marca</span>
                     </h2>
                     <button type="button" id="btn-gps-actual" class="btn-secundario whitespace-nowrap shrink-0">
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -525,6 +543,32 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="min-w-0">
+                        <label for="nuevo-nombre-punt" class="label-campo">Nom / descripció (opcional)</label>
+                        <input
+                                type="text"
+                                id="nuevo-nombre-punt"
+                                name="nombre"
+                                class="input-campo"
+                                maxlength="80"
+                                placeholder="Ex: Pedra del Far"
+                        >
+                    </div>
+                    <div class="min-w-0">
+                        <label for="nuevo-tipo-fondo" class="label-campo">Tipus de fons</label>
+                        <select id="nuevo-tipo-fondo" name="tipo_fondo" class="input-campo">
+                            <option value="">Sense especificar</option>
+                            <option value="Roca">Roca</option>
+                            <option value="Sorra">Sorra</option>
+                            <option value="Posidònia">Posidònia</option>
+                            <option value="Mixt">Mixt</option>
+                            <option value="Fang">Fang</option>
+                            <option value="Derelicte">Derelicte</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-2 gap-3.5">
                     <div>
                         <label for="nuevo-latitud" class="label-campo">
@@ -562,7 +606,10 @@
                     </div>
                 </div>
 
-                <div class="pt-1">
+                <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <button type="button" id="btn-cancelar-edicio-punt" class="hidden btn-secundario py-3 px-4 text-sm">
+                        Cancel·lar edició
+                    </button>
                     <button type="submit" id="btn-guardar-punto" class="btn-primario">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 5v14M5 12h14"/>

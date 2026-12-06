@@ -1,5 +1,5 @@
 export const VALID_ACTIVIDADES = ['Poco', 'Normal', 'Mucho'];
-export const VALID_TALLAS = ['Pequeño', 'Mediano', 'Grande'];
+export const VALID_TALLAS = ['Inferior minima', 'Pequeño', 'Mediano', 'Grande'];
 export const VALID_ALTURAS = ['Fondo', 'Medio fondo'];
 
 export function parsePositiveInt(value) {

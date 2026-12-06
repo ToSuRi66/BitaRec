@@ -22,9 +22,11 @@ CREATE TABLE IF NOT EXISTS especies (
 CREATE TABLE IF NOT EXISTS puntos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     numero_sonda INT NOT NULL UNIQUE,
+    nombre VARCHAR(80) NULL,
     latitud DECIMAL(10, 7) NOT NULL,
     longitud DECIMAL(10, 7) NOT NULL,
     profundidad_m DECIMAL(5, 1) NULL,
+    tipo_fondo VARCHAR(30) NULL,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -55,7 +57,7 @@ CREATE TABLE IF NOT EXISTS tirada_especies (
     tirada_id INT NOT NULL,
     especie_id INT NOT NULL,
     actividad ENUM('Poco', 'Normal', 'Mucho') NOT NULL DEFAULT 'Normal',
-    talla ENUM('Pequeño', 'Mediano', 'Grande') NOT NULL DEFAULT 'Mediano',
+    talla ENUM('Inferior minima', 'Pequeño', 'Mediano', 'Grande') NOT NULL DEFAULT 'Mediano',
     altura_fondo ENUM('Fondo', 'Medio fondo') NOT NULL DEFAULT 'Fondo',
     PRIMARY KEY (tirada_id, especie_id),
     CONSTRAINT fk_te_tirada FOREIGN KEY (tirada_id)

@@ -42,6 +42,7 @@ const LABELS_ACTIVITAT = {
 };
 
 const LABELS_TALLA = {
+    'Inferior minima': '< Mínima',
     'Pequeño': 'Petit',
     Mediano: 'Mitjà',
     Grande: 'Gran',
@@ -55,6 +56,15 @@ const LABELS_COLUMNA = {
 let especiesTirada = [];
 let catalegEspecies = [];
 let catalegPunts = [];
+let editingPuntId = null;
+let editingTiradaId = null;
+
+function formatEtiquetaPunt(p) {
+    const num = String(p.numero_sonda).padStart(3, '0');
+    const nom = p.nombre ? ` · ${p.nombre}` : '';
+    const prof = p.profundidad_m !== null && p.profundidad_m !== undefined ? ` (${p.profundidad_m} m)` : '';
+    return `Punt ${num}${nom}${prof}`;
+}
 
 function escapeHtml(text) {
     const str = String(text ?? '');
@@ -332,12 +342,16 @@ function renderitzarEspeciesTirada() {
             const act = LABELS_ACTIVITAT[item.actividad] || item.actividad;
             const tal = LABELS_TALLA[item.talla] || item.talla;
             const col = LABELS_COLUMNA[item.altura_fondo] || item.altura_fondo;
+            const esInferior = item.talla === 'Inferior minima';
+            const talHtml = esInferior
+                ? `<span class="text-boia-700 font-semibold">${escapeHtml(tal)}</span>`
+                : escapeHtml(tal);
 
             return `
-                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-mar-50/80 border border-mar-200/80 text-sm">
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl ${esInferior ? 'bg-boia-50/80 border-boia-200' : 'bg-mar-50/80 border-mar-200/80'} border text-sm">
                     <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                        <span class="font-semibold text-mar-700">${escapeHtml(item.especie_nombre)}</span>
-                        <span class="text-xs text-abis-500">· ${escapeHtml(act)} · ${escapeHtml(tal)} · ${escapeHtml(col)}</span>
+                        <span class="font-semibold ${esInferior ? 'text-boia-700' : 'text-mar-700'}">${escapeHtml(item.especie_nombre)}</span>
+                        <span class="text-xs text-abis-500">· ${escapeHtml(act)} · ${talHtml} · ${escapeHtml(col)}</span>
                     </div>
                     <button type="button"
                             class="text-abis-400 hover:text-boia-700 p-1 rounded-lg transition-colors cursor-pointer shrink-0"
@@ -466,15 +480,25 @@ function renderitzarLlistaPunts(punts) {
             const prof = p.profundidad_m !== null ? `${p.profundidad_m} m` : 'Prof. n/d';
             const lat = Number(p.latitud).toFixed(5);
             const lon = Number(p.longitud).toFixed(5);
+            const nomHtml = p.nombre
+                ? `<p class="text-sm font-semibold text-abis-900 truncate">${escapeHtml(p.nombre)}</p>`
+                : '';
+            const fonsHtml = p.tipo_fondo
+                ? `<span class="px-2 py-0.5 rounded-md bg-mar-50 border border-mar-200/80 text-mar-700 text-[11px] font-medium">${escapeHtml(p.tipo_fondo)}</span>`
+                : '';
 
             return `
                 <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-carta-100 border border-carta-300/80">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums shrink-0">
+                    <div class="flex items-start gap-3 min-w-0">
+                        <span class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums shrink-0 mt-0.5">
                             Punt ${escapeHtml(num)}
                         </span>
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-abis-900 tabular-nums">${escapeHtml(prof)}</p>
+                        <div class="min-w-0 space-y-0.5">
+                            ${nomHtml}
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-xs font-medium text-abis-700 tabular-nums">${escapeHtml(prof)}</span>
+                                ${fonsHtml}
+                            </div>
                             <p class="text-xs text-abis-400 tabular-nums truncate">${escapeHtml(lat)}, ${escapeHtml(lon)}</p>
                         </div>
                     </div>
@@ -483,6 +507,16 @@ function renderitzarLlistaPunts(punts) {
                                 class="btn-secundario"
                                 data-usar-punt="${escapeHtml(p.id)}">
                             Usar
+                        </button>
+                        <button type="button"
+                                class="inline-flex items-center justify-center p-1.5 rounded-xl border border-carta-300 bg-carta-50 text-abis-400 hover:text-mar-700 hover:bg-mar-50 hover:border-mar-200 transition-colors cursor-pointer"
+                                title="Editar marca"
+                                aria-label="Editar Punt ${escapeHtml(num)}"
+                                data-editar-punt="${escapeHtml(p.id)}">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 20h9"/>
+                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                            </svg>
                         </button>
                         <button type="button"
                                 class="inline-flex items-center justify-center p-1.5 rounded-xl border border-carta-300 bg-carta-50 text-abis-400 hover:text-boia-700 hover:bg-boia-50 hover:border-boia-200 transition-colors cursor-pointer"
@@ -510,6 +544,13 @@ function renderitzarLlistaPunts(punts) {
         });
     });
 
+    llista.querySelectorAll('[data-editar-punt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const punt = catalegPunts.find((p) => String(p.id) === String(btn.dataset.editarPunt));
+            if (punt) iniciarEdicioPunt(punt);
+        });
+    });
+
     llista.querySelectorAll('[data-eliminar-punt]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const id = btn.dataset.eliminarPunt;
@@ -519,6 +560,9 @@ function renderitzarLlistaPunts(punts) {
             btn.disabled = true;
             try {
                 await apiFetch(`/puntos/${id}`, { method: 'DELETE' });
+                if (editingPuntId && String(editingPuntId) === String(id)) {
+                    cancelarEdicioPunt();
+                }
                 await carregarPunts();
                 mostrarToast(`Marca Punt ${num} eliminada.`, 'ok');
             } catch (error) {
@@ -563,11 +607,7 @@ async function carregarPunts(selectedId = null) {
     catalegPunts = punts;
 
     renderitzarLlistaPunts(punts);
-    omplirSelectFiltre('filtre-punt', punts, 'Tots els punts', (p) => {
-        const num = String(p.numero_sonda).padStart(3, '0');
-        const prof = p.profundidad_m !== null ? ` (${p.profundidad_m} m)` : '';
-        return `Punt ${num}${prof}`;
-    });
+    omplirSelectFiltre('filtre-punt', punts, 'Tots els punts', formatEtiquetaPunt);
 
     select.innerHTML = '';
 
@@ -590,9 +630,7 @@ async function carregarPunts(selectedId = null) {
     punts.forEach((p) => {
         const opt = document.createElement('option');
         opt.value = String(p.id);
-        const num = String(p.numero_sonda).padStart(3, '0');
-        const prof = p.profundidad_m !== null ? ` (${p.profundidad_m} m)` : '';
-        opt.textContent = `Punt ${num}${prof}`;
+        opt.textContent = formatEtiquetaPunt(p);
         select.appendChild(opt);
     });
 
@@ -607,6 +645,10 @@ async function carregarEsquers(selectedId = null) {
 
     const previ = selectedId ?? select.value;
     const cebos = await apiFetch('/cebos');
+
+    omplirSelectFiltre('filtre-cebo', cebos, 'Tots els esquers', (c) =>
+        c.es_natural ? c.nombre : `${c.nombre} (art.)`
+    );
 
     select.innerHTML = '';
 
@@ -695,6 +737,7 @@ function renderitzarHistorial(tirades, teFiltres) {
     llista.innerHTML = tirades
         .map((t) => {
             const num = String(t.numero_sonda).padStart(3, '0');
+            const nomPunt = t.punto_nombre ? ` · ${t.punto_nombre}` : '';
             const prof = t.profundidad_m !== null ? ` · ${t.profundidad_m} m` : '';
             const dataText = formatDataHora(t.fecha_hora);
 
@@ -705,6 +748,12 @@ function renderitzarHistorial(tirades, teFiltres) {
             metaChips.push(
                 `<span class="px-2.5 py-1 rounded-lg border text-xs font-medium ${ceboBadgeClass}">Esquer: ${escapeHtml(t.cebo_nombre)}</span>`
             );
+
+            if (t.punto_tipo_fondo) {
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700">Fons: ${escapeHtml(t.punto_tipo_fondo)}</span>`
+                );
+            }
 
             if (t.rumbo_grados !== null || t.velocidad_nudos !== null) {
                 const parts = [];
@@ -743,10 +792,18 @@ function renderitzarHistorial(tirades, teFiltres) {
                               const act = LABELS_ACTIVITAT[e.actividad] || e.actividad;
                               const tal = LABELS_TALLA[e.talla] || e.talla;
                               const col = LABELS_COLUMNA[e.altura_fondo] || e.altura_fondo;
+                              const esInferior = e.talla === 'Inferior minima';
+                              const chipClass = esInferior
+                                  ? 'bg-boia-50 border-boia-200'
+                                  : 'bg-mar-50 border-mar-200/90';
+                              const nomClass = esInferior ? 'text-boia-700' : 'text-mar-700';
+                              const talHtml = esInferior
+                                  ? `<strong class="text-boia-700 font-semibold">${escapeHtml(tal)}</strong>`
+                                  : escapeHtml(tal);
                               return `
-                                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-mar-50 border border-mar-200/90 text-xs">
-                                      <strong class="text-mar-700 font-semibold">${escapeHtml(e.especie_nombre)}</strong>
-                                      <span class="text-abis-500">${escapeHtml(act)} · ${escapeHtml(tal)} · ${escapeHtml(col)}</span>
+                                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs ${chipClass}">
+                                      <strong class="${nomClass} font-semibold">${escapeHtml(e.especie_nombre)}</strong>
+                                      <span class="text-abis-500">${escapeHtml(act)} · ${talHtml} · ${escapeHtml(col)}</span>
                                   </span>
                               `;
                           })
@@ -762,21 +819,33 @@ function renderitzarHistorial(tirades, teFiltres) {
                     <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-carta-200">
                         <div class="flex flex-wrap items-center gap-2 min-w-0">
                             <span class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums">
-                                Punt ${escapeHtml(num)}${escapeHtml(prof)}
+                                Punt ${escapeHtml(num)}${escapeHtml(nomPunt)}${escapeHtml(prof)}
                             </span>
                             <span class="text-xs text-abis-400 tabular-nums">${escapeHtml(dataText)}</span>
                         </div>
-                        <button type="button"
-                                class="inline-flex items-center justify-center p-1.5 rounded-xl border border-carta-300 bg-carta-50 text-abis-400 hover:text-boia-700 hover:bg-boia-50 hover:border-boia-200 transition-colors cursor-pointer shrink-0"
-                                title="Eliminar tirada"
-                                aria-label="Eliminar tirada del Punt ${escapeHtml(num)}"
-                                data-eliminar-tirada="${escapeHtml(t.id)}"
-                                data-eliminar-punt-num="${escapeHtml(num)}">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="3 6 5 6 21 6"/>
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                            </svg>
-                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button"
+                                    class="inline-flex items-center justify-center p-1.5 rounded-xl border border-carta-300 bg-carta-50 text-abis-400 hover:text-mar-700 hover:bg-mar-50 hover:border-mar-200 transition-colors cursor-pointer"
+                                    title="Editar tirada"
+                                    aria-label="Editar tirada del Punt ${escapeHtml(num)}"
+                                    data-editar-tirada="${escapeHtml(t.id)}">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 20h9"/>
+                                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                                </svg>
+                            </button>
+                            <button type="button"
+                                    class="inline-flex items-center justify-center p-1.5 rounded-xl border border-carta-300 bg-carta-50 text-abis-400 hover:text-boia-700 hover:bg-boia-50 hover:border-boia-200 transition-colors cursor-pointer"
+                                    title="Eliminar tirada"
+                                    aria-label="Eliminar tirada del Punt ${escapeHtml(num)}"
+                                    data-eliminar-tirada="${escapeHtml(t.id)}"
+                                    data-eliminar-punt-num="${escapeHtml(num)}">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="flex flex-wrap gap-1.5">${metaChips.join('')}</div>
@@ -789,6 +858,12 @@ function renderitzarHistorial(tirades, teFiltres) {
         })
         .join('');
 
+    llista.querySelectorAll('[data-editar-tirada]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            iniciarEdicioTirada(btn.dataset.editarTirada);
+        });
+    });
+
     llista.querySelectorAll('[data-eliminar-tirada]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const id = btn.dataset.eliminarTirada;
@@ -798,8 +873,11 @@ function renderitzarHistorial(tirades, teFiltres) {
             btn.disabled = true;
             try {
                 await apiFetch(`/tiradas/${id}`, { method: 'DELETE' });
+                if (editingTiradaId && String(editingTiradaId) === String(id)) {
+                    cancelarEdicioTirada(false);
+                }
                 await carregarHistorial();
-                mostrarToast('Tirada eliminada de l\'historial.', 'ok');
+                mostrarToast('Tirada eliminada de la bitàcora.', 'ok');
             } catch (error) {
                 mostrarToast(error.message, 'error');
                 btn.disabled = false;
@@ -810,14 +888,16 @@ function renderitzarHistorial(tirades, teFiltres) {
 
 async function carregarHistorial() {
     const filtrePunt = document.getElementById('filtre-punt')?.value || '';
+    const filtreCebo = document.getElementById('filtre-cebo')?.value || '';
     const filtreEspecie = document.getElementById('filtre-especie')?.value || '';
     const btnNetejar = document.getElementById('btn-netejar-filtres');
 
-    const teFiltres = Boolean(filtrePunt || filtreEspecie);
+    const teFiltres = Boolean(filtrePunt || filtreCebo || filtreEspecie);
     if (btnNetejar) btnNetejar.classList.toggle('hidden', !teFiltres);
 
     const params = new URLSearchParams();
     if (filtrePunt) params.set('punto_id', filtrePunt);
+    if (filtreCebo) params.set('cebo_id', filtreCebo);
     if (filtreEspecie) params.set('especie_id', filtreEspecie);
 
     const qs = params.toString();
@@ -826,20 +906,23 @@ async function carregarHistorial() {
         const tirades = await apiFetch(`/tiradas${qs ? `?${qs}` : ''}`);
         renderitzarHistorial(tirades, teFiltres);
     } catch (error) {
-        mostrarToast(`No s'ha pogut carregar l'historial: ${error.message}`, 'error');
+        mostrarToast(`No s'ha pogut carregar la bitàcora: ${error.message}`, 'error');
     }
 }
 
 function configurarFiltresHistorial() {
     const filtrePunt = document.getElementById('filtre-punt');
+    const filtreCebo = document.getElementById('filtre-cebo');
     const filtreEspecie = document.getElementById('filtre-especie');
     const btnNetejar = document.getElementById('btn-netejar-filtres');
 
     filtrePunt?.addEventListener('change', carregarHistorial);
+    filtreCebo?.addEventListener('change', carregarHistorial);
     filtreEspecie?.addEventListener('change', carregarHistorial);
 
     btnNetejar?.addEventListener('click', () => {
         if (filtrePunt) filtrePunt.value = '';
+        if (filtreCebo) filtreCebo.value = '';
         if (filtreEspecie) filtreEspecie.value = '';
         carregarHistorial();
     });
@@ -1001,41 +1084,108 @@ function configurarBotoMeteo() {
     });
 }
 
+function iniciarEdicioPunt(punt) {
+    editingPuntId = punt.id;
+
+    const num = String(punt.numero_sonda).padStart(3, '0');
+    const titol = document.getElementById('titol-form-punt');
+    const btnCancel = document.getElementById('btn-cancelar-edicio-punt');
+    const btnSave = document.getElementById('btn-guardar-punto');
+
+    if (titol) titol.textContent = `Editar marca Punt ${num}`;
+    if (btnCancel) btnCancel.classList.remove('hidden');
+    if (btnSave) {
+        const span = btnSave.querySelector('span');
+        if (span) span.textContent = 'Guardar canvis';
+    }
+
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val !== null && val !== undefined ? String(val) : '';
+    };
+
+    setVal('nuevo-numero-sonda', punt.numero_sonda);
+    setVal('nuevo-nombre-punt', punt.nombre);
+    setVal('nuevo-profundidad', punt.profundidad_m);
+    setVal('nuevo-tipo-fondo', punt.tipo_fondo);
+    setVal('nuevo-latitud', punt.latitud);
+    setVal('nuevo-longitud', punt.longitud);
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    mostrarToast(`Editant Punt ${num}.`, 'info');
+}
+
+function cancelarEdicioPunt() {
+    editingPuntId = null;
+    document.getElementById('form-punto')?.reset();
+
+    const titol = document.getElementById('titol-form-punt');
+    const btnCancel = document.getElementById('btn-cancelar-edicio-punt');
+    const btnSave = document.getElementById('btn-guardar-punto');
+
+    if (titol) titol.textContent = 'Afegir nova marca';
+    if (btnCancel) btnCancel.classList.add('hidden');
+    if (btnSave) {
+        const span = btnSave.querySelector('span');
+        if (span) span.textContent = 'Guardar marca de sonda';
+    }
+}
+
 function configurarFormulariPunt() {
     const form = document.getElementById('form-punto');
     const btn = document.getElementById('btn-guardar-punto');
     if (!form || !btn) return;
 
-    const textOriginal = btn.querySelector('span')?.textContent || btn.textContent;
+    document.getElementById('btn-cancelar-edicio-punt')?.addEventListener('click', () => {
+        cancelarEdicioPunt();
+        mostrarToast('Edició cancel·lada.', 'info');
+    });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
+        const esEdicio = editingPuntId !== null;
+        const textDefault = esEdicio ? 'Guardar canvis' : 'Guardar marca de sonda';
+
         const formData = new FormData(form);
         const payload = {
             numero_sonda: Number(formData.get('numero_sonda')),
+            nombre: String(formData.get('nombre') || '').trim() || null,
             latitud: Number(formData.get('latitud')),
             longitud: Number(formData.get('longitud')),
-            profundidad_m: formData.get('profundidad_m') ? Number(formData.get('profundidad_m')) : null,
+            profundidad_m: formData.get('profundidad_m') !== '' ? Number(formData.get('profundidad_m')) : null,
+            tipo_fondo: String(formData.get('tipo_fondo') || '').trim() || null,
         };
 
-        setButtonLoading(btn, true, 'Guardant marca...', textOriginal);
+        setButtonLoading(btn, true, esEdicio ? 'Actualitzant...' : 'Guardant marca...', textDefault);
 
         try {
-            const creat = await apiFetch('/puntos', {
-                method: 'POST',
-                body: JSON.stringify(payload),
-            });
+            if (esEdicio) {
+                const actualitzat = await apiFetch(`/puntos/${editingPuntId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload),
+                });
+                cancelarEdicioPunt();
+                await carregarPunts();
+                const num = String(actualitzat.numero_sonda).padStart(3, '0');
+                mostrarToast(`Marca Punt ${num} actualitzada.`, 'ok');
+            } else {
+                const creat = await apiFetch('/puntos', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                });
 
-            form.reset();
-            await carregarPunts(creat.id);
-            mostrarSeccion('captura');
-            const num = String(creat.numero_sonda).padStart(3, '0');
-            mostrarToast(`Marca Punt ${num} guardada i seleccionada.`, 'ok');
+                form.reset();
+                await carregarPunts(creat.id);
+                mostrarSeccion('captura');
+                const num = String(creat.numero_sonda).padStart(3, '0');
+                mostrarToast(`Marca Punt ${num} guardada i seleccionada.`, 'ok');
+            }
         } catch (error) {
             mostrarToast(`Error guardant la marca: ${error.message}`, 'error');
         } finally {
-            setButtonLoading(btn, false, 'Guardant marca...', textOriginal);
+            const finalText = editingPuntId !== null ? 'Guardar canvis' : 'Guardar marca de sonda';
+            setButtonLoading(btn, false, 'Guardant...', finalText);
         }
     });
 }
@@ -1077,6 +1227,11 @@ function actualitzarBarraUltimesCondicions() {
     const barra = document.getElementById('barra-ultimes-condicions');
     const resum = document.getElementById('resum-ultimes-condicions');
     if (!barra || !resum) return;
+
+    if (editingTiradaId !== null) {
+        barra.classList.add('hidden');
+        return;
+    }
 
     const cond = llegirUltimesCondicions();
     if (!cond) {
@@ -1139,20 +1294,113 @@ function configurarUltimesCondicions() {
     actualitzarBarraUltimesCondicions();
 }
 
+async function iniciarEdicioTirada(id) {
+    try {
+        const t = await apiFetch(`/tiradas/${id}`);
+        editingTiradaId = t.id;
+
+        mostrarSeccion('captura');
+        amagarCampsExtensibles();
+
+        const num = String(t.numero_sonda).padStart(3, '0');
+        const eyebrow = document.getElementById('eyebrow-captura');
+        const titol = document.getElementById('titol-captura');
+        const barraEdicio = document.getElementById('barra-edicio-tirada');
+        const resumEdicio = document.getElementById('resum-edicio-tirada');
+        const btnSave = document.getElementById('btn-guardar-tirada');
+
+        if (eyebrow) eyebrow.textContent = 'Edició de registre';
+        if (titol) titol.textContent = 'Editar tirada';
+        if (resumEdicio) resumEdicio.textContent = `Punt ${num} · ${formatDataHora(t.fecha_hora)}`;
+        if (barraEdicio) barraEdicio.classList.remove('hidden');
+        if (btnSave) {
+            const span = btnSave.querySelector('span');
+            if (span) span.textContent = 'Guardar canvis de la tirada';
+        }
+        actualitzarBarraUltimesCondicions();
+
+        const setVal = (elId, val) => {
+            const el = document.getElementById(elId);
+            if (el) el.value = val !== null && val !== undefined ? String(val) : '';
+        };
+
+        setVal('punto-id', t.punto_id);
+        setVal('cebo-id', t.cebo_id);
+        setVal('rumbo-grados', t.rumbo_grados);
+        setVal('velocidad-nudos', t.velocidad_nudos);
+        setVal('viento-dir', t.viento_dir);
+        document.getElementById('viento-dir')?.dispatchEvent(new Event('input'));
+        setVal('viento-nudos', t.viento_nudos);
+        setVal('mar-estado', t.mar_estado);
+        setVal('marea-estado', t.marea_estado);
+        setVal('notas', t.notas);
+        setVal('especie-id', '');
+        reiniciarPillsQualitatius();
+
+        especiesTirada = (t.especies || []).map((e) => ({
+            especie_id: e.especie_id,
+            especie_nombre: e.especie_nombre,
+            actividad: e.actividad,
+            talla: e.talla,
+            altura_fondo: e.altura_fondo,
+        }));
+        renderitzarEspeciesTirada();
+
+        mostrarToast(`Editant tirada del Punt ${num}.`, 'info');
+    } catch (error) {
+        mostrarToast(`No s'ha pogut carregar la tirada: ${error.message}`, 'error');
+    }
+}
+
+function cancelarEdicioTirada(mostrarAvis = true) {
+    editingTiradaId = null;
+
+    const form = document.getElementById('form-tirada');
+    form?.reset();
+    especiesTirada = [];
+    renderitzarEspeciesTirada();
+    amagarCampsExtensibles();
+    reiniciarControlsTactils();
+
+    const eyebrow = document.getElementById('eyebrow-captura');
+    const titol = document.getElementById('titol-captura');
+    const barraEdicio = document.getElementById('barra-edicio-tirada');
+    const btnSave = document.getElementById('btn-guardar-tirada');
+
+    if (eyebrow) eyebrow.textContent = 'Nova entrada a la bitàcora';
+    if (titol) titol.textContent = 'Registrar una tirada';
+    if (barraEdicio) barraEdicio.classList.add('hidden');
+    if (btnSave) {
+        const span = btnSave.querySelector('span');
+        if (span) span.textContent = 'Guardar tirada a la bitàcora';
+    }
+
+    actualitzarBarraUltimesCondicions();
+
+    if (mostrarAvis) {
+        mostrarToast('Edició de tirada cancel·lada.', 'info');
+    }
+}
+
 function configurarFormulariTirada() {
     const form = document.getElementById('form-tirada');
     const btn = document.getElementById('btn-guardar-tirada');
     if (!form || !btn) return;
 
-    const textOriginal = btn.querySelector('span')?.textContent || btn.textContent;
+    document.getElementById('btn-cancelar-edicio-tirada')?.addEventListener('click', () => {
+        cancelarEdicioTirada(true);
+    });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
+        const esEdicio = editingTiradaId !== null;
+        const textDefault = esEdicio ? 'Guardar canvis de la tirada' : 'Guardar tirada a la bitàcora';
+
         const formData = new FormData(form);
         let ceboId = formData.get('cebo_id');
 
-        setButtonLoading(btn, true, 'Guardant tirada...', textOriginal);
+        setButtonLoading(btn, true, esEdicio ? 'Actualitzant...' : 'Guardant tirada...', textDefault);
 
         try {
             // Alta ràpida de nou esquer
@@ -1197,26 +1445,39 @@ function configurarFormulariTirada() {
                 especies,
             };
 
-            const tirada = await apiFetch('/tiradas', {
-                method: 'POST',
-                body: JSON.stringify(payload),
-            });
+            if (esEdicio) {
+                const actualitzada = await apiFetch(`/tiradas/${editingTiradaId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload),
+                });
+                cancelarEdicioTirada(false);
+                await Promise.all([carregarCatalegs(), carregarHistorial()]);
+                mostrarSeccion('historial');
+                const numPunt = String(actualitzada.numero_sonda).padStart(3, '0');
+                mostrarToast(`Tirada del Punt ${numPunt} actualitzada.`, 'ok');
+            } else {
+                const tirada = await apiFetch('/tiradas', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                });
 
-            guardarUltimesCondicions(payload, tirada);
+                guardarUltimesCondicions(payload, tirada);
 
-            form.reset();
-            especiesTirada = [];
-            renderitzarEspeciesTirada();
-            amagarCampsExtensibles();
-            reiniciarControlsTactils();
-            await Promise.all([carregarCatalegs(), carregarHistorial()]);
+                form.reset();
+                especiesTirada = [];
+                renderitzarEspeciesTirada();
+                amagarCampsExtensibles();
+                reiniciarControlsTactils();
+                await Promise.all([carregarCatalegs(), carregarHistorial()]);
 
-            const numPunt = String(tirada.numero_sonda).padStart(3, '0');
-            mostrarToast(`Tirada registrada al Punt ${numPunt}.`, 'ok');
+                const numPunt = String(tirada.numero_sonda).padStart(3, '0');
+                mostrarToast(`Tirada registrada al Punt ${numPunt}.`, 'ok');
+            }
         } catch (error) {
             mostrarToast(`Error guardant la tirada: ${error.message}`, 'error');
         } finally {
-            setButtonLoading(btn, false, 'Guardant tirada...', textOriginal);
+            const finalText = editingTiradaId !== null ? 'Guardar canvis de la tirada' : 'Guardar tirada a la bitàcora';
+            setButtonLoading(btn, false, 'Guardant...', finalText);
         }
     });
 }

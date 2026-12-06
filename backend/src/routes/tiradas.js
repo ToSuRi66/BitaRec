@@ -17,6 +17,8 @@ function formatTirada(row, especies = []) {
         id: row.id,
         punto_id: row.punto_id,
         numero_sonda: row.numero_sonda,
+        punto_nombre: row.punto_nombre ?? null,
+        punto_tipo_fondo: row.punto_tipo_fondo ?? null,
         profundidad_m: row.profundidad_m === null ? null : Number(row.profundidad_m),
         cebo_id: row.cebo_id,
         cebo_nombre: row.cebo_nombre,
@@ -173,7 +175,7 @@ async function fetchEspeciesByTiradaIds(executor, tiradaIds) {
 
 async function fetchTiradaById(executor, id) {
     const [rows] = await executor.query(
-        `SELECT t.*, p.numero_sonda, p.profundidad_m,
+        `SELECT t.*, p.numero_sonda, p.nombre AS punto_nombre, p.tipo_fondo AS punto_tipo_fondo, p.profundidad_m,
                 c.nombre AS cebo_nombre, c.es_natural AS cebo_es_natural
          FROM tiradas t
          INNER JOIN puntos p ON p.id = t.punto_id
@@ -228,7 +230,7 @@ router.get('/', async (req, res) => {
 
     try {
         const [rows] = await pool.query(
-            `SELECT t.*, p.numero_sonda, p.profundidad_m,
+            `SELECT t.*, p.numero_sonda, p.nombre AS punto_nombre, p.tipo_fondo AS punto_tipo_fondo, p.profundidad_m,
                     c.nombre AS cebo_nombre, c.es_natural AS cebo_es_natural
              FROM tiradas t
              INNER JOIN puntos p ON p.id = t.punto_id

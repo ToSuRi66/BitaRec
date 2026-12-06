@@ -1,6 +1,6 @@
 # Roadmap i llista de TODO — BitaRec
 
-Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.1**).
+Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.2**).
 
 ---
 
@@ -12,11 +12,13 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 
 ### Punts de sonda
 - [x] **Captura automàtica de GPS a «Punts»:** botó «GPS actual» a `index.html` / `app.js` que omple latitud i longitud automàticament amb `navigator.geolocation` d'alta precisió (7 decimals) i mostra la precisió en metres.
-- [ ] **Gestió completa de punts de sonda:** poder editar una marca existent (profunditat/coordenades) i afegir `nombre` opcional (ex. *Pedra del Far*) i `tipo_fondo` (`Roca`, `Sorra`, `Posidònia`, `Mixt`, `Fang`) mitjançant migració automàtica a `migrate.js`.
+- [x] **Gestió completa de punts de sonda:** afegits `nombre` opcional i `tipo_fondo` (`Roca`, `Sorra`, `Posidònia`, `Mixt`, `Fang`, `Derelicte`) mitjançant migració `003_puntos_nombre_tipo_fondo`, i mode d'edició directe (`PUT /api/puntos/:id`) a la pestanya *Punts*.
 
 ### Captures i meteorologia
-- [x] **Entrada ultra ràpida a la barca:** botó «Mateixes condicions» (memòria de jornada a `localStorage`) que recorda l'últim punt, esquer, deriva, vent, mar i marea i els reomple amb un sol toc.
+- [x] **Entrada ultra ràpida a la barca:** botó «Mateixes condicions» (memòria de l'última tirada a `localStorage`) que recorda l'últim punt, esquer, deriva, vent, mar i marea i els reomple amb un sol toc.
 - [x] **Meteo marina automàtica:** endpoint `GET /api/meteo` (Open-Meteo Weather + Marine API) i botó «Omplir meteo» a *Captura* que usa les coordenades del punt seleccionat o del GPS actual per omplir vent, rosa dels vents i estat de la mar (sempre editables manualment).
+- [x] **Talla inferior a la mínima legal:** ampliat l'`ENUM` `talla` amb `'Inferior minima'` (migració `002_talla_inferior_minima`), validació al backend, botó tàctil `< Mínima` a *Captura* i etiqueta destacada en corall a l'*Historial*.
+- [x] **Editar una tirada existent:** botó «Editar» a cada targeta de l'*Historial* que carrega la tirada completa (incloent espècies i condicions) al formulari amb bàner de mode edició i desa via `PUT /api/tiradas/:id`.
 
 ---
 
@@ -26,7 +28,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 - [ ] **Mapa interactiu de marques sincronitzat amb la llista:** mostrar els punts de sonda sobre un mapa (Leaflet + vista satèl·lit / capa nàutica OpenSeaMap); en fer zoom o moure el mapa (`moveend` / `getBounds`), filtrar automàticament la llista inferior perquè mostri només les marques visibles en format compacte, amb popup «Usar a Captura» i toc al mapa per omplir coordenades en crear un nou punt.
 
 ### Captures i historial
-- [ ] **Filtres avançats i edició a l'Historial:** ampliar els filtres actuals (punt i espècie) amb cerca per esquer, direcció de vent/deriva i rang de dates, més opció d'editar una tirada ja guardada.
+- [ ] **Filtres avançats a l'Historial:** ampliar els filtres actuals *(ja fets: punt de sonda, esquer i espècie)* amb direcció de vent/deriva i rang de dates.
 - [ ] **Camps extra de tirada:** valorar afegir `peso_total_kg`, tècnica/modalitat (`Fondeig`, `Deriva`, `Jigging`, `Curricà`, `Calamar`) i càlcul automàtic de **fase lunar** segons la data.
 
 ### Estadístiques i patrons
@@ -44,6 +46,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 - [x] **Modes visuals a bord (Dia / Ple sol / Nit / Sonda):** selector persistent al capçal (`localStorage` + variables CSS) per alternar entre carta nàutica clara (*Dia*), alta visibilitat blanc/negre amb vores reforçades (*Ple sol*), mode fosc marí suau (*Nit*) i visió nocturna vermella sobre negre OLED (*Sonda*, com un plotter nàutic).
 
 ### Tècnic i qualitat
+- [ ] **Migració del backend a PHP:** avaluar i migrar el backend actual (Node.js/Express) a PHP 8.3 MVC (com *NeusiiReads*), mantenint l'API `/api/*`, les migracions automàtiques i la connexió a MariaDB (`PDO`).
 - [ ] **Proves automatitzades de l'API:** script de tests (`node:test`) integrat al repo per validar CRUD, migracions i integritat de claus foranes abans de cada publicació a `main`.
 
 ---

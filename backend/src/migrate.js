@@ -14,6 +14,24 @@ const MIGRATIONS = [
                 ADD COLUMN IF NOT EXISTS altura_fondo ENUM('Fondo', 'Medio fondo') NOT NULL DEFAULT 'Fondo' AFTER talla`,
         ],
     },
+    {
+        id: '002_talla_inferior_minima',
+        description: 'Afegeix el valor "Inferior minima" a l\'ENUM talla de tirada_especies',
+        statements: [
+            `ALTER TABLE tirada_especies
+                MODIFY COLUMN talla ENUM('Inferior minima', 'Pequeño', 'Mediano', 'Grande') NOT NULL DEFAULT 'Mediano'`,
+        ],
+    },
+    {
+        id: '003_puntos_nombre_tipo_fondo',
+        description: 'Afegeix nombre i tipo_fondo opcionals a la taula puntos',
+        statements: [
+            `ALTER TABLE puntos
+                ADD COLUMN IF NOT EXISTS nombre VARCHAR(80) NULL AFTER numero_sonda`,
+            `ALTER TABLE puntos
+                ADD COLUMN IF NOT EXISTS tipo_fondo VARCHAR(30) NULL AFTER profundidad_m`,
+        ],
+    },
 ];
 
 export async function runMigrations() {
