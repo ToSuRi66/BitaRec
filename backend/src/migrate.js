@@ -32,6 +32,14 @@ const MIGRATIONS = [
                 ADD COLUMN IF NOT EXISTS tipo_fondo VARCHAR(30) NULL AFTER profundidad_m`,
         ],
     },
+    {
+        id: '004_tiradas_cielo_estado',
+        description: 'Afegeix cielo_estado (Sol, Mig ennuvolat, Ennuvolat, Pluja, Boira) a tiradas',
+        statements: [
+            `ALTER TABLE tiradas
+                ADD COLUMN IF NOT EXISTS cielo_estado VARCHAR(30) NULL AFTER marea_estado`,
+        ],
+    },
 ];
 
 export async function runMigrations() {

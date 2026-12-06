@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BitaRec · Quadern de bitàcora</title>
 
+    <!-- PWA: manifest instal·lable i icones -->
+    <meta name="theme-color" content="#145580">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="BitaRec">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
     <!-- Tipografia editorial germana de NeusiiReads (amb fallback local per a ús offline) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -118,6 +126,21 @@
     <!-- Contingut principal -->
     <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
+        <!-- Barra d'estat offline / cua local pendent de sincronitzar -->
+        <div id="barra-offline-cua" class="hidden mb-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-llauto-50 border border-llauto-200">
+            <div class="min-w-0">
+                <p id="titol-offline-cua" class="text-[11px] uppercase tracking-wider font-semibold text-llauto-600">Mode Alta Mar</p>
+                <p id="text-offline-cua" class="text-xs text-abis-700"></p>
+            </div>
+            <button type="button" id="btn-sincronitzar-cua" class="hidden btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+                <span>Sincronitzar ara</span>
+            </button>
+        </div>
+
         <!-- ======================================================= -->
         <!-- SECCIÓ 1: REGISTRE DE CAPTURA / TIRADA                  -->
         <!-- ======================================================= -->
@@ -178,6 +201,24 @@
                         <select id="punto-id" name="punto_id" class="input-campo tabular-nums" required>
                             <option value="">Carregant punts...</option>
                         </select>
+                    </div>
+
+                    <!-- Data i hora de la tirada (per defecte ara, editable) -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label for="fecha-hora" class="text-sm font-medium text-abis-700 whitespace-nowrap">
+                                Data i hora
+                            </label>
+                            <button type="button" id="btn-hora-ara" class="btn-secundario whitespace-nowrap shrink-0">
+                                Ara
+                            </button>
+                        </div>
+                        <input
+                                type="datetime-local"
+                                id="fecha-hora"
+                                name="fecha_hora"
+                                class="input-campo tabular-nums"
+                        >
                     </div>
 
                     <!-- Catàleg d'esquers -->
@@ -326,6 +367,19 @@
                                 <option value="Baixant">Baixant</option>
                                 <option value="Aturada">Aturada</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <!-- Estat del cel (opcional, autocompletat amb Open-Meteo) -->
+                    <div class="pt-1">
+                        <span class="label-campo">Estat del cel</span>
+                        <input type="hidden" id="cielo-estado" name="cielo_estado" value="">
+                        <div id="grup-cel" class="grid grid-cols-3 sm:grid-cols-5 gap-1.5" role="group" aria-label="Estat del cel">
+                            <button type="button" class="chip-opcio text-center" data-cel="Sol">Sol</button>
+                            <button type="button" class="chip-opcio text-center" data-cel="Mig ennuvolat">Mig núvol</button>
+                            <button type="button" class="chip-opcio text-center" data-cel="Ennuvolat">Ennuvolat</button>
+                            <button type="button" class="chip-opcio text-center" data-cel="Pluja">Pluja</button>
+                            <button type="button" class="chip-opcio text-center col-span-2 sm:col-span-1" data-cel="Boira">Boira</button>
                         </div>
                     </div>
                 </div>

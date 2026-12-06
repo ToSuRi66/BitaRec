@@ -30,6 +30,7 @@ function formatTirada(row, especies = []) {
         viento_nudos: row.viento_nudos === null ? null : Number(row.viento_nudos),
         mar_estado: row.mar_estado,
         marea_estado: row.marea_estado,
+        cielo_estado: row.cielo_estado ?? null,
         peso_total_kg: row.peso_total_kg === null ? null : Number(row.peso_total_kg),
         notas: row.notas,
         especies,
@@ -93,12 +94,48 @@ function normalizeEspeciesPayload(body) {
     return { data: cleaned };
 }
 
+function parseOptionalDateTime(value) {
+    if (value === undefined || value === null || value === '') {
+        return { ok: true, value: null };
+    }
+    const str = String(value).trim();
+    // Accepta 'YYYY-MM-DDTHH:mm', 'YYYY-MM-DDTHH:mm:ss' o 'YYYY-MM-DD HH:mm(:ss)'
+    const match = str.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!match) {
+        return { ok: false, error: 'Format de data i hora no vàlid (usa YYYY-MM-DDTHH:mm)' };
+    }
+    const [, y, m, d, hh, mm, ss = '00'] = match;
+    const year = Number(y);
+    const month = Number(m);
+    const day = Number(d);
+    const hour = Number(hh);
+    const minute = Number(mm);
+    const second = Number(ss);
+
+    const check = new Date(year, month - 1, day, hour, minute, second);
+    if (
+        check.getFullYear() !== year ||
+        check.getMonth() !== month - 1 ||
+        check.getDate() !== day ||
+        check.getHours() !== hour ||
+        check.getMinutes() !== minute ||
+        check.getSeconds() !== second
+    ) {
+        return { ok: false, error: 'Data o hora fora de rang' };
+    }
+
+    return { ok: true, value: `${y}-${m}-${d} ${hh}:${mm}:${ss}` };
+}
+
 function validateTiradaPayload(body) {
     const puntoId = parsePositiveInt(body?.punto_id);
     if (!puntoId) return { error: 'punto_id: ha de ser un ID vàlid' };
 
     const ceboId = parsePositiveInt(body?.cebo_id);
     if (!ceboId) return { error: 'cebo_id: ha de ser un ID vàlid' };
+
+    const fechaHora = parseOptionalDateTime(body?.fecha_hora);
+    if (!fechaHora.ok) return { error: `fecha_hora: ${fechaHora.error}` };
 
     const rumbo = parseOptionalNumber(body?.rumbo_grados, { min: 0, max: 360, integer: true });
     if (!rumbo.ok) return { error: `rumbo_grados: ${rumbo.error}` };
@@ -118,6 +155,9 @@ function validateTiradaPayload(body) {
     const mareaEstado = parseOptionalString(body?.marea_estado, 20);
     if (!mareaEstado.ok) return { error: `marea_estado: ${mareaEstado.error}` };
 
+    const cieloEstado = parseOptionalString(body?.cielo_estado, 30);
+    if (!cieloEstado.ok) return { error: `cielo_estado: ${cieloEstado.error}` };
+
     const pesoTotal = parseOptionalNumber(body?.peso_total_kg, { min: 0, max: 999.99 });
     if (!pesoTotal.ok) return { error: `peso_total_kg: ${pesoTotal.error}` };
 
@@ -131,12 +171,14 @@ function validateTiradaPayload(body) {
         data: {
             punto_id: puntoId,
             cebo_id: ceboId,
+            fecha_hora: fechaHora.value,
             rumbo_grados: rumbo.value,
             velocidad_nudos: velocidad.value,
             viento_dir: vientoDir.value,
             viento_nudos: vientoNudos.value,
             mar_estado: marEstado.value,
             marea_estado: mareaEstado.value,
+            cielo_estado: cieloEstado.value,
             peso_total_kg: pesoTotal.value,
             notas: notas.value,
             especies: especies.data,
@@ -276,19 +318,21 @@ router.post('/', async (req, res) => {
 
         const [result] = await conn.query(
             `INSERT INTO tiradas (
-                punto_id, cebo_id, rumbo_grados, velocidad_nudos,
+                punto_id, cebo_id, fecha_hora, rumbo_grados, velocidad_nudos,
                 viento_dir, viento_nudos, mar_estado, marea_estado,
-                peso_total_kg, notas
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                cielo_estado, peso_total_kg, notas
+            ) VALUES (?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 data.punto_id,
                 data.cebo_id,
+                data.fecha_hora,
                 data.rumbo_grados,
                 data.velocidad_nudos,
                 data.viento_dir,
                 data.viento_nudos,
                 data.mar_estado,
                 data.marea_estado,
+                data.cielo_estado,
                 data.peso_total_kg,
                 data.notas,
             ]
@@ -332,19 +376,22 @@ router.put('/:id', async (req, res) => {
 
         const [result] = await conn.query(
             `UPDATE tiradas
-             SET punto_id = ?, cebo_id = ?, rumbo_grados = ?, velocidad_nudos = ?,
+             SET punto_id = ?, cebo_id = ?, fecha_hora = COALESCE(?, fecha_hora),
+                 rumbo_grados = ?, velocidad_nudos = ?,
                  viento_dir = ?, viento_nudos = ?, mar_estado = ?, marea_estado = ?,
-                 peso_total_kg = ?, notas = ?
+                 cielo_estado = ?, peso_total_kg = ?, notas = ?
              WHERE id = ?`,
             [
                 data.punto_id,
                 data.cebo_id,
+                data.fecha_hora,
                 data.rumbo_grados,
                 data.velocidad_nudos,
                 data.viento_dir,
                 data.viento_nudos,
                 data.mar_estado,
                 data.marea_estado,
+                data.cielo_estado,
                 data.peso_total_kg,
                 data.notas,
                 id,

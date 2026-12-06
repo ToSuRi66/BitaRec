@@ -1,6 +1,6 @@
 # Roadmap i llista de TODO — BitaRec
 
-Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.2**).
+Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.2.1**).
 
 ---
 
@@ -8,7 +8,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 
 ### Connectivitat i seguretat mòbil
 - [x] **Accés HTTPS via Tailscale (`tailscale serve`):** exposat `http://127.0.0.1:2222` amb HTTPS automàtic al tailnet (`https://beast-tosuri66.tail292308.ts.net/`), mantenint la convivència amb altres serveis de la LAN *(recordatori: canviar contrasenyes per defecte del `.env` local quan vulguis)*.
-- [ ] **Mode offline / PWA (alta mar sense cobertura):** *Service Worker*, manifest instal·lable i cua local (`IndexedDB` / `localStorage`) per registrar tirades quan caigui la cobertura/VPN i sincronitzar-les automàticament en recuperar connexió.
+- [x] **Mode offline / PWA (alta mar sense cobertura):** manifest instal·lable (`manifest.json` + icones `192`/`512` PNG i SVG), *Service Worker* (`sw.js` amb cau de l'app shell i catàlegs) i cua local (`localStorage`) que desa tirades sense cobertura, les mostra com a «Pendent offline» a la *Bitàcora* i les sincronitza automàticament en recuperar connexió.
 
 ### Punts de sonda
 - [x] **Captura automàtica de GPS a «Punts»:** botó «GPS actual» a `index.html` / `app.js` que omple latitud i longitud automàticament amb `navigator.geolocation` d'alta precisió (7 decimals) i mostra la precisió en metres.
@@ -19,7 +19,8 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 - [x] **Meteo marina automàtica:** endpoint `GET /api/meteo` (Open-Meteo Weather + Marine API) i botó «Omplir meteo» a *Captura* que usa les coordenades del punt seleccionat o del GPS actual per omplir vent, rosa dels vents i estat de la mar (sempre editables manualment).
 - [x] **Talla inferior a la mínima legal:** ampliat l'`ENUM` `talla` amb `'Inferior minima'` (migració `002_talla_inferior_minima`), validació al backend, botó tàctil `< Mínima` a *Captura* i etiqueta destacada en corall a l'*Historial*.
 - [x] **Editar una tirada existent:** botó «Editar» a cada targeta de l'*Historial* que carrega la tirada completa (incloent espècies i condicions) al formulari amb bàner de mode edició i desa via `PUT /api/tiradas/:id`.
-- [ ] **Estat del cel / temps atmosfèric (`cielo_estado`):** afegir selector ràpid a *Captura* (`Sol`, `Mig ennuvolat`, `Ennuvolat`, `Pluja`, `Boira`) via migració automàtica a `tiradas`, autocompletat també amb `weather_code` d'Open-Meteo al botó «Omplir meteo» i visible a la *Bitàcora*.
+- [x] **Estat del cel / temps atmosfèric (`cielo_estado`):** migració automàtica `004_tiradas_cielo_estado`, selector tàctil a *Captura* (`Sol`, `Mig núvol`, `Ennuvolat`, `Pluja`, `Boira`), autocompletat via `weather_code` d'Open-Meteo al botó «Omplir meteo», suportat a *Mateixes condicions* / *Editar tirada* i visible a la *Bitàcora*.
+- [x] **Data i hora de la tirada + franja del dia:** selector `datetime-local` (pre-omplert amb l'hora actual + botó «Ara») editable en crear o modificar una tirada i conservat en mode offline, amb etiqueta automàtica de franja (*Alba*, *Matí*, *Migdia*, *Horabaixa*, *Posta*, *Nit*) a la *Bitàcora*.
 
 ---
 

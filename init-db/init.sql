@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS tiradas (
     viento_nudos DECIMAL(3, 1) NULL,
     mar_estado VARCHAR(30) NULL,
     marea_estado VARCHAR(20) NULL,
+    cielo_estado VARCHAR(30) NULL,
     peso_total_kg DECIMAL(5, 2) NULL,
     notas TEXT NULL,
     CONSTRAINT fk_tirada_punto FOREIGN KEY (punto_id)

@@ -1,6 +1,8 @@
 const API_BASE = '/api';
 const STORAGE_ULTIMES_CONDICIONS = 'bitarec_ultimes_condicions';
 const STORAGE_TEMA = 'bitarec_tema';
+const STORAGE_CUA_OFFLINE = 'bitarec_cua_offline';
+const STORAGE_CACHE_PREFIX = 'bitarec_cache_';
 
 const TEMES = [
     {
@@ -56,8 +58,10 @@ const LABELS_COLUMNA = {
 let especiesTirada = [];
 let catalegEspecies = [];
 let catalegPunts = [];
+let catalegCebos = [];
 let editingPuntId = null;
 let editingTiradaId = null;
+let syncingOffline = false;
 
 function formatEtiquetaPunt(p) {
     const num = String(p.numero_sonda).padStart(3, '0');
@@ -89,6 +93,31 @@ function formatDataHora(isoString) {
         hour: '2-digit',
         minute: '2-digit',
     });
+}
+
+function datePerDatetimeLocal(dateObj = new Date()) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function establirHoraActual() {
+    const input = document.getElementById('fecha-hora');
+    if (input) input.value = datePerDatetimeLocal(new Date());
+}
+
+function momentDelDia(isoString) {
+    if (!isoString) return '';
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return '';
+    const mins = d.getHours() * 60 + d.getMinutes();
+    if (mins >= 330 && mins < 510) return 'Alba';       // 05:30 - 08:29
+    if (mins >= 510 && mins < 780) return 'Matí';       // 08:30 - 12:59
+    if (mins >= 780 && mins < 990) return 'Migdia';     // 13:00 - 16:29
+    if (mins >= 990 && mins < 1170) return 'Horabaixa'; // 16:30 - 19:29
+    if (mins >= 1170 && mins < 1290) return 'Posta';    // 19:30 - 21:29
+    return 'Nit';                                       // 21:30 - 05:29
 }
 
 function mostrarToast(missatge, tipus = 'ok') {
@@ -130,10 +159,170 @@ async function apiFetch(path, options = {}) {
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-        throw new Error(data.error || `Error del servidor (HTTP ${res.status})`);
+        const err = new Error(data.error || `Error del servidor (HTTP ${res.status})`);
+        err.status = res.status;
+        throw err;
     }
 
     return data;
+}
+
+function esErrorXarxa(error) {
+    if (!navigator.onLine) return true;
+    if (!error) return false;
+    if (error.status === 503) return true;
+    if (error.name === 'TypeError') return true;
+    return /Failed to fetch|NetworkError|Load failed|Sense connexi/i.test(String(error.message || ''));
+}
+
+function guardarCacheLocal(clau, dades) {
+    try {
+        window.localStorage.setItem(`${STORAGE_CACHE_PREFIX}${clau}`, JSON.stringify(dades));
+    } catch {
+        // Ignorem
+    }
+}
+
+function llegirCacheLocal(clau) {
+    try {
+        const raw = window.localStorage.getItem(`${STORAGE_CACHE_PREFIX}${clau}`);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function llegirCuaOffline() {
+    try {
+        const raw = window.localStorage.getItem(STORAGE_CUA_OFFLINE);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function guardarCuaOffline(cua) {
+    try {
+        window.localStorage.setItem(STORAGE_CUA_OFFLINE, JSON.stringify(cua));
+    } catch {
+        // Ignorem
+    }
+    actualitzarBarraOffline();
+}
+
+function actualitzarBarraOffline() {
+    const barra = document.getElementById('barra-offline-cua');
+    const titol = document.getElementById('titol-offline-cua');
+    const text = document.getElementById('text-offline-cua');
+    const btnSync = document.getElementById('btn-sincronitzar-cua');
+    if (!barra || !titol || !text || !btnSync) return;
+
+    const cua = llegirCuaOffline();
+    const offline = !navigator.onLine;
+
+    if (!offline && cua.length === 0) {
+        barra.classList.add('hidden');
+        return;
+    }
+
+    barra.classList.remove('hidden');
+
+    if (offline) {
+        titol.textContent = 'Sense connexió · Mode Alta Mar';
+        text.textContent =
+            cua.length > 0
+                ? `${cua.length === 1 ? '1 tirada pendent' : `${cua.length} tirades pendents`} a la cua local. S'enviaran soles quan tornis a tenir cobertura.`
+                : 'Les tirades noves es guardaran en local i s\'enviaran automàticament en recuperar cobertura.';
+        btnSync.classList.add('hidden');
+    } else {
+        titol.textContent = 'Tirades pendents de sincronitzar';
+        text.textContent =
+            cua.length === 1
+                ? 'Hi ha 1 tirada guardada offline llesta per enviar al servidor.'
+                : `Hi ha ${cua.length} tirades guardades offline llestes per enviar al servidor.`;
+        btnSync.classList.remove('hidden');
+    }
+}
+
+async function sincronitzarCuaOffline(silencios = false) {
+    if (syncingOffline || !navigator.onLine) return;
+    const cua = llegirCuaOffline();
+    if (cua.length === 0) return;
+
+    syncingOffline = true;
+    const btnSync = document.getElementById('btn-sincronitzar-cua');
+    if (btnSync) setButtonLoading(btnSync, true, 'Sincronitzant...', 'Sincronitzar ara');
+
+    let enviades = 0;
+    const pendents = [...cua];
+
+    try {
+        while (pendents.length > 0) {
+            const item = pendents[0];
+            const payload = { ...item.payload };
+
+            // Si tenia un nou esquer pendent de crear offline, el donem d'alta primer
+            if (item.nou_cebo && !payload.cebo_id) {
+                const nouCebo = await apiFetch('/cebos', {
+                    method: 'POST',
+                    body: JSON.stringify(item.nou_cebo),
+                });
+                payload.cebo_id = nouCebo.id;
+            }
+
+            await apiFetch('/tiradas', {
+                method: 'POST',
+                body: JSON.stringify(payload),
+            });
+
+            pendents.shift();
+            enviades += 1;
+            guardarCuaOffline(pendents);
+        }
+
+        if (enviades > 0) {
+            await Promise.all([carregarCatalegs(), carregarHistorial()]);
+            mostrarToast(
+                enviades === 1
+                    ? '1 tirada offline sincronitzada amb el servidor!'
+                    : `${enviades} tirades offline sincronitzades amb el servidor!`,
+                'ok'
+            );
+        }
+    } catch (error) {
+        if (!silencios) {
+            mostrarToast(`Sincronització aturada: ${error.message}`, 'error');
+        }
+    } finally {
+        syncingOffline = false;
+        if (btnSync) setButtonLoading(btnSync, false, 'Sincronitzant...', 'Sincronitzar ara');
+        actualitzarBarraOffline();
+    }
+}
+
+function configurarPWAiOffline() {
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+            console.warn('[sw] No s\'ha pogut registrar el Service Worker:', err.message);
+        });
+    }
+
+    document.getElementById('btn-sincronitzar-cua')?.addEventListener('click', () => {
+        sincronitzarCuaOffline(false);
+    });
+
+    window.addEventListener('online', () => {
+        actualitzarBarraOffline();
+        sincronitzarCuaOffline(true);
+    });
+
+    window.addEventListener('offline', () => {
+        actualitzarBarraOffline();
+        mostrarToast('Sense connexió: activat el mode Alta Mar (cua local).', 'info');
+    });
+
+    actualitzarBarraOffline();
 }
 
 function mostrarSeccion(seccion) {
@@ -273,10 +462,41 @@ function reiniciarPillsQualitatius() {
     });
 }
 
+function configurarEstatCel() {
+    const hiddenInput = document.getElementById('cielo-estado');
+    const chips = Array.from(document.querySelectorAll('#grup-cel [data-cel]'));
+    if (!hiddenInput || chips.length === 0) return;
+
+    const sincronitzar = () => {
+        const valor = hiddenInput.value.trim();
+        chips.forEach((chip) => {
+            chip.classList.toggle('active', chip.dataset.cel === valor);
+        });
+    };
+
+    chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const cel = chip.dataset.cel;
+            hiddenInput.value = hiddenInput.value === cel ? '' : cel;
+            sincronitzar();
+        });
+    });
+
+    hiddenInput.addEventListener('change', sincronitzar);
+}
+
+function establirEstatCel(valor) {
+    const hiddenInput = document.getElementById('cielo-estado');
+    if (!hiddenInput) return;
+    hiddenInput.value = valor ? String(valor) : '';
+    hiddenInput.dispatchEvent(new Event('change'));
+}
+
 function reiniciarControlsTactils() {
     document.querySelectorAll('#rosa-vents [data-vent]').forEach((chip) => {
         chip.classList.remove('active');
     });
+    establirEstatCel('');
     reiniciarPillsQualitatius();
 }
 
@@ -603,7 +823,18 @@ async function carregarPunts(selectedId = null) {
     if (!select) return;
 
     const previ = selectedId ?? select.value;
-    const punts = await apiFetch('/puntos');
+    let punts;
+    try {
+        punts = await apiFetch('/puntos');
+        guardarCacheLocal('puntos', punts);
+    } catch (error) {
+        const cached = llegirCacheLocal('puntos');
+        if (cached) {
+            punts = cached;
+        } else {
+            throw error;
+        }
+    }
     catalegPunts = punts;
 
     renderitzarLlistaPunts(punts);
@@ -644,7 +875,19 @@ async function carregarEsquers(selectedId = null) {
     if (!select) return;
 
     const previ = selectedId ?? select.value;
-    const cebos = await apiFetch('/cebos');
+    let cebos;
+    try {
+        cebos = await apiFetch('/cebos');
+        guardarCacheLocal('cebos', cebos);
+    } catch (error) {
+        const cached = llegirCacheLocal('cebos');
+        if (cached) {
+            cebos = cached;
+        } else {
+            throw error;
+        }
+    }
+    catalegCebos = cebos;
 
     omplirSelectFiltre('filtre-cebo', cebos, 'Tots els esquers', (c) =>
         c.es_natural ? c.nombre : `${c.nombre} (art.)`
@@ -679,7 +922,18 @@ async function carregarEspecies(selectedId = null) {
     if (!select) return;
 
     const previ = selectedId ?? select.value;
-    const especies = await apiFetch('/especies');
+    let especies;
+    try {
+        especies = await apiFetch('/especies');
+        guardarCacheLocal('especies', especies);
+    } catch (error) {
+        const cached = llegirCacheLocal('especies');
+        if (cached) {
+            especies = cached;
+        } else {
+            throw error;
+        }
+    }
     catalegEspecies = especies;
 
     omplirSelectFiltre('filtre-especie', especies, 'Totes les espècies', (e) => e.nombre);
@@ -711,15 +965,67 @@ async function carregarEspecies(selectedId = null) {
 // =======================================================
 // HISTORIAL DE TIRADES
 // =======================================================
+function renderitzarTargetesPendentsOffline() {
+    const cua = llegirCuaOffline();
+    if (cua.length === 0) return '';
+
+    return cua
+        .map((item) => {
+            const rawData = item.payload?.fecha_hora || item.queued_at;
+            const dataText = formatDataHora(rawData);
+            const franja = momentDelDia(rawData);
+            const puntText = item.meta?.punt_label || `Punt #${item.payload.punto_id}`;
+            const ceboText = item.meta?.cebo_label || item.nou_cebo?.nombre || 'Esquer';
+            const espHtml =
+                item.meta?.especies_labels && item.meta.especies_labels.length > 0
+                    ? item.meta.especies_labels
+                          .map(
+                              (lbl) =>
+                                  `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-mar-50 border border-mar-200/90 text-xs text-mar-700 font-medium">${escapeHtml(lbl)}</span>`
+                          )
+                          .join('')
+                    : '<span class="text-xs text-abis-400 italic">Sense captura registrada</span>';
+
+            return `
+                <article class="card-nautica border-llauto-200 bg-llauto-50/40 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2 pb-2 border-b border-llauto-200/80">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <span class="px-2.5 py-1 rounded-lg bg-llauto-100 border border-llauto-200 text-llauto-600 text-xs font-semibold">
+                                Pendent offline
+                            </span>
+                            <span class="text-xs font-semibold text-abis-900 tabular-nums">${escapeHtml(puntText)}</span>
+                            <span class="text-xs text-abis-400 tabular-nums">${escapeHtml(dataText)}${franja ? ` · ${escapeHtml(franja)}` : ''}</span>
+                        </div>
+                        <button type="button"
+                                class="text-xs text-boia-700 hover:underline cursor-pointer shrink-0"
+                                data-descartar-offline="${escapeHtml(item.local_id)}">
+                            Descartar
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700">Esquer: ${escapeHtml(ceboText)}</span>
+                        ${item.payload.cielo_estado ? `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700">Cel: ${escapeHtml(item.payload.cielo_estado)}</span>` : ''}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">${espHtml}</div>
+                </article>
+            `;
+        })
+        .join('');
+}
+
 function renderitzarHistorial(tirades, teFiltres) {
     const llista = document.getElementById('llista-tirades');
     const comptador = document.getElementById('comptador-tirades');
+    const pendentsHtml = teFiltres ? '' : renderitzarTargetesPendentsOffline();
+    const numPendents = teFiltres ? 0 : llegirCuaOffline().length;
+    const total = tirades.length + numPendents;
+
     if (comptador) {
-        comptador.textContent = tirades.length === 1 ? '1 tirada' : `${tirades.length} tirades`;
+        comptador.textContent = total === 1 ? '1 tirada' : `${total} tirades`;
     }
     if (!llista) return;
 
-    if (tirades.length === 0) {
+    if (tirades.length === 0 && !pendentsHtml) {
         llista.innerHTML = teFiltres
             ? '<div class="card-nautica text-center py-8"><p class="text-sm text-abis-500">Cap tirada coincideix amb els filtres seleccionats.</p></div>'
             : `<div class="card-nautica text-center py-8 space-y-3">
@@ -734,12 +1040,13 @@ function renderitzarHistorial(tirades, teFiltres) {
         return;
     }
 
-    llista.innerHTML = tirades
+    const cardsHtml = tirades
         .map((t) => {
             const num = String(t.numero_sonda).padStart(3, '0');
             const nomPunt = t.punto_nombre ? ` · ${t.punto_nombre}` : '';
             const prof = t.profundidad_m !== null ? ` · ${t.profundidad_m} m` : '';
             const dataText = formatDataHora(t.fecha_hora);
+            const franja = momentDelDia(t.fecha_hora);
 
             const metaChips = [];
             const ceboBadgeClass = t.cebo_es_natural
@@ -785,6 +1092,12 @@ function renderitzarHistorial(tirades, teFiltres) {
                 );
             }
 
+            if (t.cielo_estado) {
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700">Cel: ${escapeHtml(t.cielo_estado)}</span>`
+                );
+            }
+
             const especiesHtml =
                 t.especies && t.especies.length > 0
                     ? t.especies
@@ -821,7 +1134,7 @@ function renderitzarHistorial(tirades, teFiltres) {
                             <span class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums">
                                 Punt ${escapeHtml(num)}${escapeHtml(nomPunt)}${escapeHtml(prof)}
                             </span>
-                            <span class="text-xs text-abis-400 tabular-nums">${escapeHtml(dataText)}</span>
+                            <span class="text-xs text-abis-400 tabular-nums">${escapeHtml(dataText)}${franja ? ` · ${escapeHtml(franja)}` : ''}</span>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <button type="button"
@@ -857,6 +1170,19 @@ function renderitzarHistorial(tirades, teFiltres) {
             `;
         })
         .join('');
+
+    llista.innerHTML = pendentsHtml + cardsHtml;
+
+    llista.querySelectorAll('[data-descartar-offline]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const localId = btn.dataset.descartarOffline;
+            if (!window.confirm('Vols descartar aquesta tirada pendent d\'enviar?')) return;
+            const novaCua = llegirCuaOffline().filter((item) => item.local_id !== localId);
+            guardarCuaOffline(novaCua);
+            carregarHistorial();
+            mostrarToast('Tirada pendent descartada.', 'info');
+        });
+    });
 
     llista.querySelectorAll('[data-editar-tirada]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -904,9 +1230,16 @@ async function carregarHistorial() {
 
     try {
         const tirades = await apiFetch(`/tiradas${qs ? `?${qs}` : ''}`);
+        if (!teFiltres) guardarCacheLocal('tiradas', tirades);
         renderitzarHistorial(tirades, teFiltres);
     } catch (error) {
-        mostrarToast(`No s'ha pogut carregar la bitàcora: ${error.message}`, 'error');
+        const cached = !teFiltres ? llegirCacheLocal('tiradas') : null;
+        if (cached) {
+            renderitzarHistorial(cached, false);
+        } else {
+            renderitzarHistorial([], teFiltres);
+            mostrarToast(`No s'ha pogut carregar la bitàcora: ${error.message}`, 'error');
+        }
     }
 }
 
@@ -1060,6 +1393,9 @@ function configurarBotoMeteo() {
             if (marSelect && meteo.mar_estado) {
                 marSelect.value = meteo.mar_estado;
             }
+            if (meteo.cielo_estado) {
+                establirEstatCel(meteo.cielo_estado);
+            }
 
             const detall = [];
             if (meteo.viento_dir) {
@@ -1073,6 +1409,9 @@ function configurarBotoMeteo() {
                 detall.push(
                     meteo.ola_m !== null ? `${meteo.mar_estado} (${meteo.ola_m} m)` : meteo.mar_estado
                 );
+            }
+            if (meteo.cielo_estado) {
+                detall.push(meteo.cielo_estado);
             }
 
             mostrarToast(`Meteo (${origen}): ${detall.join(' · ') || 'dades carregades'}.`, 'ok');
@@ -1215,6 +1554,7 @@ function guardarUltimesCondicions(payload, tirada) {
             viento_nudos: payload.viento_nudos,
             mar_estado: payload.mar_estado,
             marea_estado: payload.marea_estado,
+            cielo_estado: payload.cielo_estado,
         };
         window.localStorage.setItem(STORAGE_ULTIMES_CONDICIONS, JSON.stringify(snapshot));
     } catch {
@@ -1245,6 +1585,7 @@ function actualitzarBarraUltimesCondicions() {
     }
     if (cond.cebo_nombre) parts.push(cond.cebo_nombre);
     if (cond.viento_dir) parts.push(`Vent ${cond.viento_dir}`);
+    if (cond.cielo_estado) parts.push(cond.cielo_estado);
     if (cond.marea_estado) parts.push(cond.marea_estado);
 
     resum.textContent = parts.join(' · ') || 'Condicions anteriors guardades';
@@ -1282,6 +1623,7 @@ function aplicarUltimesCondicions() {
     setInputValue('viento-nudos', cond.viento_nudos);
     setSelectIfExists('mar-estado', cond.mar_estado);
     setSelectIfExists('marea-estado', cond.marea_estado);
+    establirEstatCel(cond.cielo_estado);
 
     // Sincronitzar el ressaltat de la rosa dels vents
     document.getElementById('viento-dir')?.dispatchEvent(new Event('input'));
@@ -1326,6 +1668,7 @@ async function iniciarEdicioTirada(id) {
 
         setVal('punto-id', t.punto_id);
         setVal('cebo-id', t.cebo_id);
+        setVal('fecha-hora', datePerDatetimeLocal(t.fecha_hora));
         setVal('rumbo-grados', t.rumbo_grados);
         setVal('velocidad-nudos', t.velocidad_nudos);
         setVal('viento-dir', t.viento_dir);
@@ -1333,6 +1676,7 @@ async function iniciarEdicioTirada(id) {
         setVal('viento-nudos', t.viento_nudos);
         setVal('mar-estado', t.mar_estado);
         setVal('marea-estado', t.marea_estado);
+        establirEstatCel(t.cielo_estado);
         setVal('notas', t.notas);
         setVal('especie-id', '');
         reiniciarPillsQualitatius();
@@ -1357,6 +1701,7 @@ function cancelarEdicioTirada(mostrarAvis = true) {
 
     const form = document.getElementById('form-tirada');
     form?.reset();
+    establirHoraActual();
     especiesTirada = [];
     renderitzarEspeciesTirada();
     amagarCampsExtensibles();
@@ -1391,6 +1736,11 @@ function configurarFormulariTirada() {
         cancelarEdicioTirada(true);
     });
 
+    document.getElementById('btn-hora-ara')?.addEventListener('click', () => {
+        establirHoraActual();
+    });
+    establirHoraActual();
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
@@ -1399,6 +1749,7 @@ function configurarFormulariTirada() {
 
         const formData = new FormData(form);
         let ceboId = formData.get('cebo_id');
+        let nouCeboOffline = null;
 
         setButtonLoading(btn, true, esEdicio ? 'Actualitzant...' : 'Guardant tirada...', textDefault);
 
@@ -1411,12 +1762,26 @@ function configurarFormulariTirada() {
                     throw new Error('Indica el nom del nou esquer abans de guardar.');
                 }
 
-                const nouCebo = await apiFetch('/cebos', {
-                    method: 'POST',
-                    body: JSON.stringify({ nombre: nomEsquer, es_natural: esNatural }),
-                });
-                ceboId = String(nouCebo.id);
-                await carregarEsquers(ceboId);
+                if (!navigator.onLine && !esEdicio) {
+                    nouCeboOffline = { nombre: nomEsquer, es_natural: esNatural };
+                    ceboId = null;
+                } else {
+                    try {
+                        const nouCebo = await apiFetch('/cebos', {
+                            method: 'POST',
+                            body: JSON.stringify({ nombre: nomEsquer, es_natural: esNatural }),
+                        });
+                        ceboId = String(nouCebo.id);
+                        await carregarEsquers(ceboId);
+                    } catch (err) {
+                        if (!esEdicio && esErrorXarxa(err)) {
+                            nouCeboOffline = { nombre: nomEsquer, es_natural: esNatural };
+                            ceboId = null;
+                        } else {
+                            throw err;
+                        }
+                    }
+                }
             }
 
             // Combinar la llista d'espècies afegides + l'espècie seleccionada actualment (si n'hi ha)
@@ -1434,15 +1799,53 @@ function configurarFormulariTirada() {
 
             const payload = {
                 punto_id: Number(formData.get('punto_id')),
-                cebo_id: Number(ceboId),
+                cebo_id: ceboId ? Number(ceboId) : null,
+                fecha_hora: String(formData.get('fecha_hora') || '').trim() || datePerDatetimeLocal(new Date()),
                 rumbo_grados: formData.get('rumbo_grados') !== '' ? Number(formData.get('rumbo_grados')) : null,
                 velocidad_nudos: formData.get('velocidad_nudos') !== '' ? Number(formData.get('velocidad_nudos')) : null,
                 viento_dir: String(formData.get('viento_dir') || '').trim() || null,
                 viento_nudos: formData.get('viento_nudos') !== '' ? Number(formData.get('viento_nudos')) : null,
                 mar_estado: formData.get('mar_estado') || null,
                 marea_estado: formData.get('marea_estado') || null,
+                cielo_estado: String(formData.get('cielo_estado') || '').trim() || null,
                 notas: String(formData.get('notas') || '').trim() || null,
                 especies,
+            };
+
+            const encolarOffline = () => {
+                const puntObj = catalegPunts.find((p) => String(p.id) === String(payload.punto_id));
+                const ceboObj = catalegCebos.find((c) => String(c.id) === String(payload.cebo_id));
+                const cua = llegirCuaOffline();
+                cua.push({
+                    local_id: `off-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    queued_at: new Date().toISOString(),
+                    payload,
+                    nou_cebo: nouCeboOffline,
+                    meta: {
+                        punt_label: puntObj ? formatEtiquetaPunt(puntObj) : `Punt #${payload.punto_id}`,
+                        cebo_label: nouCeboOffline?.nombre || ceboObj?.nombre || 'Esquer',
+                        especies_labels: especiesTirada.map(
+                            (e) =>
+                                `${e.especie_nombre} · ${LABELS_ACTIVITAT[e.actividad] || e.actividad} · ${LABELS_TALLA[e.talla] || e.talla}`
+                        ),
+                    },
+                });
+                guardarCuaOffline(cua);
+
+                if (puntObj && ceboObj) {
+                    guardarUltimesCondicions(payload, {
+                        numero_sonda: puntObj.numero_sonda,
+                        cebo_nombre: ceboObj.nombre,
+                    });
+                }
+
+                form.reset();
+                establirHoraActual();
+                especiesTirada = [];
+                renderitzarEspeciesTirada();
+                amagarCampsExtensibles();
+                reiniciarControlsTactils();
+                mostrarToast('Sense connexió: tirada guardada a la cua local (s\'enviarà en recuperar cobertura).', 'info');
             };
 
             if (esEdicio) {
@@ -1455,23 +1858,33 @@ function configurarFormulariTirada() {
                 mostrarSeccion('historial');
                 const numPunt = String(actualitzada.numero_sonda).padStart(3, '0');
                 mostrarToast(`Tirada del Punt ${numPunt} actualitzada.`, 'ok');
+            } else if (!navigator.onLine || nouCeboOffline) {
+                encolarOffline();
             } else {
-                const tirada = await apiFetch('/tiradas', {
-                    method: 'POST',
-                    body: JSON.stringify(payload),
-                });
+                try {
+                    const tirada = await apiFetch('/tiradas', {
+                        method: 'POST',
+                        body: JSON.stringify(payload),
+                    });
 
-                guardarUltimesCondicions(payload, tirada);
+                    guardarUltimesCondicions(payload, tirada);
 
-                form.reset();
-                especiesTirada = [];
-                renderitzarEspeciesTirada();
-                amagarCampsExtensibles();
-                reiniciarControlsTactils();
-                await Promise.all([carregarCatalegs(), carregarHistorial()]);
+                    form.reset();
+                    especiesTirada = [];
+                    renderitzarEspeciesTirada();
+                    amagarCampsExtensibles();
+                    reiniciarControlsTactils();
+                    await Promise.all([carregarCatalegs(), carregarHistorial()]);
 
-                const numPunt = String(tirada.numero_sonda).padStart(3, '0');
-                mostrarToast(`Tirada registrada al Punt ${numPunt}.`, 'ok');
+                    const numPunt = String(tirada.numero_sonda).padStart(3, '0');
+                    mostrarToast(`Tirada registrada al Punt ${numPunt}.`, 'ok');
+                } catch (err) {
+                    if (esErrorXarxa(err)) {
+                        encolarOffline();
+                    } else {
+                        throw err;
+                    }
+                }
             }
         } catch (error) {
             mostrarToast(`Error guardant la tirada: ${error.message}`, 'error');
@@ -1484,8 +1897,10 @@ function configurarFormulariTirada() {
 
 document.addEventListener('DOMContentLoaded', () => {
     configurarTema();
+    configurarPWAiOffline();
     configurarNavegacio();
     configurarRosaVents();
+    configurarEstatCel();
     configurarGrupsPills();
     configurarAfegirEspecie();
     configurarFiltresHistorial();
@@ -1496,5 +1911,5 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarBotoMeteo();
     configurarFormulariTirada();
     configurarUltimesCondicions();
-    carregarCatalegs();
+    carregarCatalegs().then(() => sincronitzarCuaOffline(true));
 });

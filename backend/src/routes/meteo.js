@@ -32,6 +32,17 @@ function estimateSeaState(waveHeightM, windKnots) {
     return { estado: null, font: null };
 }
 
+function weatherCodeToSkyState(code) {
+    if (code === null || code === undefined || !Number.isFinite(Number(code))) return null;
+    const c = Number(code);
+    if (c === 0 || c === 1) return 'Sol';
+    if (c === 2) return 'Mig ennuvolat';
+    if (c === 3) return 'Ennuvolat';
+    if (c === 45 || c === 48) return 'Boira';
+    if (c >= 51) return 'Pluja';
+    return null;
+}
+
 async function fetchJsonWithTimeout(url, timeoutMs = 8000) {
     const res = await fetch(url, {
         headers: { Accept: 'application/json' },
@@ -54,7 +65,7 @@ router.get('/', async (req, res) => {
     const weatherUrl =
         `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat.value)}` +
         `&longitude=${encodeURIComponent(lon.value)}` +
-        '&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&timezone=auto';
+        '&current=wind_speed_10m,wind_direction_10m,weather_code&wind_speed_unit=kn&timezone=auto';
 
     const marineUrl =
         `https://marine-api.open-meteo.com/v1/marine?latitude=${encodeURIComponent(lat.value)}` +
@@ -75,10 +86,12 @@ router.get('/', async (req, res) => {
 
     const rawSpeed = weatherRes.status === 'fulfilled' ? weatherRes.value?.current?.wind_speed_10m : null;
     const rawDeg = weatherRes.status === 'fulfilled' ? weatherRes.value?.current?.wind_direction_10m : null;
+    const rawWmo = weatherRes.status === 'fulfilled' ? weatherRes.value?.current?.weather_code : null;
     const rawWave = marineRes.status === 'fulfilled' ? marineRes.value?.current?.wave_height : null;
 
     const vientoNudos = Number.isFinite(Number(rawSpeed)) ? Math.round(Number(rawSpeed) * 10) / 10 : null;
     const vientoGrados = Number.isFinite(Number(rawDeg)) ? Math.round(Number(rawDeg)) : null;
+    const cieloEstado = weatherCodeToSkyState(rawWmo);
     const olaM = rawWave !== null && rawWave !== undefined && Number.isFinite(Number(rawWave))
         ? Math.round(Number(rawWave) * 100) / 100
         : null;
@@ -93,6 +106,7 @@ router.get('/', async (req, res) => {
         viento_grados: vientoGrados,
         viento_nudos: vientoNudos,
         mar_estado: marEstado,
+        cielo_estado: cieloEstado,
         ola_m: olaM,
         font_mar: fontMar,
     });
