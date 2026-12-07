@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'bitarec-shell-v1.4.0';
-const API_CACHE = 'bitarec-api-v1.4.0';
+const SHELL_CACHE = 'bitarec-shell-v1.4.1';
+const API_CACHE = 'bitarec-api-v1.4.1';
 
 const SHELL_ASSETS = [
     './',

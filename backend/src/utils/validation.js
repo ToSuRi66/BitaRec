@@ -2,6 +2,43 @@ export const VALID_ACTIVIDADES = ['Poco', 'Normal', 'Mucho'];
 export const VALID_TALLAS = ['Inferior minima', 'Pequeño', 'Mediano', 'Grande'];
 export const VALID_ALTURAS = ['Fondo', 'Medio fondo'];
 
+export function parseMultiEnum(value, validValues, defaultValue) {
+    let rawItems = [];
+
+    if (value === undefined || value === null || value === '') {
+        rawItems = [defaultValue];
+    } else if (Array.isArray(value)) {
+        rawItems = value.map((v) => String(v ?? '').trim()).filter(Boolean);
+    } else if (typeof value === 'string') {
+        rawItems = value
+            .split(',')
+            .map((v) => v.trim())
+            .filter(Boolean);
+    } else {
+        return { ok: false, error: `Valor no vàlid; admet: ${validValues.join(', ')}` };
+    }
+
+    if (rawItems.length === 0) {
+        rawItems = [defaultValue];
+    }
+
+    const picked = new Set();
+    for (const item of rawItems) {
+        if (!validValues.includes(item)) {
+            return { ok: false, error: `Valor «${item}» no vàlid; admet: ${validValues.join(', ')}` };
+        }
+        picked.add(item);
+    }
+
+    // Ordenem segons l'ordre canònic per consistència en BD i estadístiques
+    const ordered = validValues.filter((v) => picked.has(v));
+    return {
+        ok: true,
+        list: ordered,
+        value: ordered.join(','),
+    };
+}
+
 export function parsePositiveInt(value) {
     if (value === undefined || value === null || value === '') return null;
     const num = Number(value);

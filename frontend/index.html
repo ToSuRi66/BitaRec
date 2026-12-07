@@ -69,16 +69,17 @@
                         <span data-tema-icon class="inline-flex items-center"></span>
                         <span data-tema-label>Dia</span>
                     </button>
-                    <a href="/api/backup?download=1"
-                       title="Descarregar còpia de seguretat en JSON"
-                       class="btn-secundario px-2"
-                       aria-label="Descarregar còpia de seguretat">
+                    <button type="button"
+                            data-obrir-backup
+                            title="Còpia de seguretat i restauració (JSON)"
+                            class="btn-secundario px-2"
+                            aria-label="Còpia de seguretat i restauració">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="7 10 12 15 17 10"/>
                             <line x1="12" y1="15" x2="12" y2="3"/>
                         </svg>
-                    </a>
+                    </button>
                 </div>
             </div>
 
@@ -120,17 +121,18 @@
                     <span data-tema-icon class="inline-flex items-center"></span>
                     <span data-tema-label>Dia</span>
                 </button>
-                <a href="/api/backup?download=1"
-                   title="Descarregar còpia de seguretat en JSON"
-                   class="hidden sm:inline-flex nav-pill"
-                   aria-label="Descarregar còpia de seguretat">
+                <button type="button"
+                        data-obrir-backup
+                        title="Còpia de seguretat i restauració (JSON)"
+                        class="hidden sm:inline-flex nav-pill"
+                        aria-label="Còpia de seguretat i restauració">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                         <polyline points="7 10 12 15 17 10"/>
                         <line x1="12" y1="15" x2="12" y2="3"/>
                     </svg>
                     <span>Còpia</span>
-                </a>
+                </button>
             </nav>
         </div>
     </header>
@@ -449,9 +451,9 @@
                         </div>
 
                         <div>
-                            <span class="label-campo">Talla</span>
+                            <span class="label-campo">Talla <span class="text-[11px] font-normal text-abis-400">(múltiple)</span></span>
                             <input type="hidden" id="talla" name="talla" value="Mediano">
-                            <div class="grid grid-cols-2 gap-1.5" data-pill-group="talla">
+                            <div class="grid grid-cols-2 gap-1.5" data-pill-group="talla" data-multi="true">
                                 <button type="button" class="chip-opcio text-center" data-value="Inferior minima">&lt; Mínima</button>
                                 <button type="button" class="chip-opcio text-center" data-value="Pequeño">Petit</button>
                                 <button type="button" class="chip-opcio active text-center" data-value="Mediano">Mitjà</button>
@@ -460,9 +462,9 @@
                         </div>
 
                         <div>
-                            <span class="label-campo">Columna d'aigua</span>
+                            <span class="label-campo">Columna d'aigua <span class="text-[11px] font-normal text-abis-400">(múltiple)</span></span>
                             <input type="hidden" id="altura-fondo" name="altura_fondo" value="Fondo">
-                            <div class="grid grid-cols-2 gap-1.5" data-pill-group="altura-fondo">
+                            <div class="grid grid-cols-2 gap-1.5" data-pill-group="altura-fondo" data-multi="true">
                                 <button type="button" class="chip-opcio active text-center" data-value="Fondo">Fons</button>
                                 <button type="button" class="chip-opcio text-center" data-value="Medio fondo">Mig fons</button>
                             </div>
@@ -874,6 +876,81 @@
             <p>Dades guardades en local (MariaDB)</p>
         </div>
     </footer>
+
+    <!-- Modal de Còpia de Seguretat i Restauració JSON -->
+    <div id="modal-backup"
+         class="hidden fixed inset-0 z-50 bg-abis-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="titol-modal-backup">
+        <div class="card-nautica card-accent-mar w-full max-w-lg space-y-5 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-carta-200">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-mar-600">Seguretat de les dades</p>
+                    <h2 id="titol-modal-backup" class="font-serif text-xl sm:text-2xl font-semibold text-abis-900">Còpia de seguretat</h2>
+                </div>
+                <button type="button"
+                        id="btn-tancar-modal-backup"
+                        class="btn-secundario px-2.5 py-1.5"
+                        aria-label="Tancar finestra">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Bloc 1: Exportar -->
+            <div class="p-4 rounded-xl bg-mar-50/70 border border-mar-200/80 space-y-3">
+                <div>
+                    <h3 class="text-sm font-semibold text-abis-900">Descarregar còpia completa</h3>
+                    <p class="text-xs text-abis-600 mt-0.5">Exporta tots els punts de sonda, tirades, espècies i esquers en un fitxer JSON.</p>
+                </div>
+                <a href="/api/backup?download=1"
+                   id="link-descarregar-backup"
+                   class="btn-primario text-sm py-2.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span>Descarregar còpia (.json)</span>
+                </a>
+            </div>
+
+            <!-- Bloc 2: Restaurar -->
+            <div class="p-4 rounded-xl bg-carta-100/90 border border-carta-300/80 space-y-3">
+                <div>
+                    <h3 class="text-sm font-semibold text-abis-900">Restaurar des d'una còpia JSON</h3>
+                    <p class="text-xs text-abis-600 mt-0.5">Selecciona un fitxer <code class="font-mono text-[11px]">bitarec-backup-*.json</code>. Primer es validarà sense modificar cap dada.</p>
+                </div>
+
+                <div>
+                    <input type="file"
+                           id="input-restore-json"
+                           accept="application/json,.json"
+                           class="block w-full text-xs text-abis-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border file:border-carta-300 file:bg-carta-50 file:text-xs file:font-semibold file:text-abis-700 hover:file:bg-mar-50 file:cursor-pointer cursor-pointer">
+                </div>
+
+                <div id="error-restore-backup" class="hidden p-3 rounded-xl bg-boia-50 border border-boia-200 text-xs text-boia-700"></div>
+
+                <div id="preview-restore-backup" class="hidden space-y-3 p-3.5 rounded-xl bg-llauto-50/90 border border-llauto-200">
+                    <div id="detall-restore-backup" class="text-xs text-abis-800 space-y-1"></div>
+                    <p class="text-xs font-medium text-boia-700">
+                        Atenció: restaurar substituirà totes les dades actuals per les d'aquesta còpia. Si vols conservar l'estat actual, descarrega primer una còpia nova.
+                    </p>
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                        <button type="button" id="btn-cancelar-restore" class="btn-secundario bg-carta-50 text-xs py-2 px-3">
+                            Cancel·lar
+                        </button>
+                        <button type="button" id="btn-confirmar-restore" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-boia-600 hover:bg-boia-700 text-white text-xs font-semibold transition-colors cursor-pointer">
+                            <span>Confirmar restauració</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Contenidor de notificacions flotants (toasts) -->
     <div id="toast-container"

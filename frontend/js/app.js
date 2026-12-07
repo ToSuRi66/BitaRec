@@ -55,6 +55,24 @@ const LABELS_COLUMNA = {
     'Medio fondo': 'Mig fons',
 };
 
+function splitMultiValors(raw) {
+    if (Array.isArray(raw)) return raw.map((v) => String(v || '').trim()).filter(Boolean);
+    return String(raw || '')
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean);
+}
+
+function formatMultiLabel(raw, labelsMap) {
+    const items = splitMultiValors(raw);
+    if (items.length === 0) return '';
+    return items.map((v) => labelsMap[v] || v).join(' + ');
+}
+
+function teTallaInferior(raw) {
+    return splitMultiValors(raw).includes('Inferior minima');
+}
+
 let especiesTirada = [];
 let catalegEspecies = [];
 let catalegPunts = [];
@@ -461,14 +479,34 @@ function configurarRosaVents() {
 function configurarGrupsPills() {
     document.querySelectorAll('[data-pill-group]').forEach((group) => {
         const targetId = group.dataset.pillGroup;
+        const isMulti = group.dataset.multi === 'true';
         const hiddenInput = document.getElementById(targetId);
         const buttons = Array.from(group.querySelectorAll('button[data-value]'));
         if (!hiddenInput || buttons.length === 0) return;
 
+        const syncMultiValue = () => {
+            const actius = buttons
+                .filter((b) => b.classList.contains('active'))
+                .map((b) => b.dataset.value);
+            hiddenInput.value = actius.join(',');
+        };
+
         buttons.forEach((btn) => {
             btn.addEventListener('click', () => {
-                hiddenInput.value = btn.dataset.value;
-                buttons.forEach((b) => b.classList.toggle('active', b === btn));
+                if (!isMulti) {
+                    hiddenInput.value = btn.dataset.value;
+                    buttons.forEach((b) => b.classList.toggle('active', b === btn));
+                    return;
+                }
+
+                const isActive = btn.classList.contains('active');
+                const activeCount = buttons.filter((b) => b.classList.contains('active')).length;
+                if (isActive && activeCount <= 1) {
+                    // Sempre ha de quedar almenys una opció seleccionada
+                    return;
+                }
+                btn.classList.toggle('active', !isActive);
+                syncMultiValue();
             });
         });
     });
@@ -585,9 +623,9 @@ function renderitzarEspeciesTirada() {
     container.innerHTML = especiesTirada
         .map((item) => {
             const act = LABELS_ACTIVITAT[item.actividad] || item.actividad;
-            const tal = LABELS_TALLA[item.talla] || item.talla;
-            const col = LABELS_COLUMNA[item.altura_fondo] || item.altura_fondo;
-            const esInferior = item.talla === 'Inferior minima';
+            const tal = formatMultiLabel(item.talla, LABELS_TALLA);
+            const col = formatMultiLabel(item.altura_fondo, LABELS_COLUMNA);
+            const esInferior = teTallaInferior(item.talla);
             const talHtml = esInferior
                 ? `<span class="text-boia-700 font-semibold">${escapeHtml(tal)}</span>`
                 : escapeHtml(tal);
@@ -1774,7 +1812,7 @@ function exportarBitacoraCSV() {
         const espStr = (t.especies || [])
             .map(
                 (e) =>
-                    `${e.especie_nombre} (${LABELS_ACTIVITAT[e.actividad] || e.actividad} / ${LABELS_TALLA[e.talla] || e.talla} / ${LABELS_COLUMNA[e.altura_fondo] || e.altura_fondo})`
+                    `${e.especie_nombre} (${LABELS_ACTIVITAT[e.actividad] || e.actividad} / ${formatMultiLabel(e.talla, LABELS_TALLA)} / ${formatMultiLabel(e.altura_fondo, LABELS_COLUMNA)})`
             )
             .join('; ');
         return [
@@ -1953,9 +1991,9 @@ function renderitzarHistorial(tirades, teFiltres) {
                     ? t.especies
                           .map((e) => {
                               const act = LABELS_ACTIVITAT[e.actividad] || e.actividad;
-                              const tal = LABELS_TALLA[e.talla] || e.talla;
-                              const col = LABELS_COLUMNA[e.altura_fondo] || e.altura_fondo;
-                              const esInferior = e.talla === 'Inferior minima';
+                              const tal = formatMultiLabel(e.talla, LABELS_TALLA);
+                              const col = formatMultiLabel(e.altura_fondo, LABELS_COLUMNA);
+                              const esInferior = teTallaInferior(e.talla);
                               const chipClass = esInferior
                                   ? 'bg-boia-50 border-boia-200'
                                   : 'bg-mar-50 border-mar-200/90';
@@ -2032,12 +2070,12 @@ function renderitzarHistorial(tirades, teFiltres) {
                     t.especies && t.especies.length > 0
                         ? t.especies
                               .map((e) => {
-                                  const esInf = e.talla === 'Inferior minima';
+                                  const esInf = teTallaInferior(e.talla);
                                   return `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium mr-1 mb-1 ${
                                       esInf
                                           ? 'bg-boia-50 text-boia-700 border border-boia-200'
                                           : 'bg-mar-50 text-mar-700 border border-mar-200/80'
-                                  }">${escapeHtml(e.especie_nombre)} (${escapeHtml(LABELS_TALLA[e.talla] || e.talla)})</span>`;
+                                  }">${escapeHtml(e.especie_nombre)} (${escapeHtml(formatMultiLabel(e.talla, LABELS_TALLA))})</span>`;
                               })
                               .join('')
                         : '<span class="text-xs text-abis-400 italic">—</span>';
@@ -2780,7 +2818,7 @@ function configurarFormulariTirada() {
                         cebo_label: nouCeboOffline?.nombre || ceboObj?.nombre || 'Esquer',
                         especies_labels: especiesTirada.map(
                             (e) =>
-                                `${e.especie_nombre} · ${LABELS_ACTIVITAT[e.actividad] || e.actividad} · ${LABELS_TALLA[e.talla] || e.talla}`
+                                `${e.especie_nombre} · ${LABELS_ACTIVITAT[e.actividad] || e.actividad} · ${formatMultiLabel(e.talla, LABELS_TALLA)}`
                         ),
                     },
                 });
@@ -2849,10 +2887,145 @@ function configurarFormulariTirada() {
     });
 }
 
+function configurarModalBackup() {
+    const modal = document.getElementById('modal-backup');
+    const btnTancar = document.getElementById('btn-tancar-modal-backup');
+    const inputFile = document.getElementById('input-restore-json');
+    const errorBox = document.getElementById('error-restore-backup');
+    const previewBox = document.getElementById('preview-restore-backup');
+    const detallBox = document.getElementById('detall-restore-backup');
+    const btnCancelar = document.getElementById('btn-cancelar-restore');
+    const btnConfirmar = document.getElementById('btn-confirmar-restore');
+    if (!modal) return;
+
+    let backupPayloadValidat = null;
+
+    const netejarEstatRestore = () => {
+        backupPayloadValidat = null;
+        if (inputFile) inputFile.value = '';
+        errorBox?.classList.add('hidden');
+        if (errorBox) errorBox.textContent = '';
+        previewBox?.classList.add('hidden');
+        if (detallBox) detallBox.innerHTML = '';
+    };
+
+    const obrirModal = () => {
+        netejarEstatRestore();
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    };
+
+    const tancarModal = () => {
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        netejarEstatRestore();
+    };
+
+    document.querySelectorAll('[data-obrir-backup]').forEach((btn) => {
+        btn.addEventListener('click', obrirModal);
+    });
+
+    btnTancar?.addEventListener('click', tancarModal);
+    btnCancelar?.addEventListener('click', netejarEstatRestore);
+
+    modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) tancarModal();
+    });
+
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && !modal.classList.contains('hidden')) {
+            tancarModal();
+        }
+    });
+
+    inputFile?.addEventListener('change', async () => {
+        backupPayloadValidat = null;
+        errorBox?.classList.add('hidden');
+        previewBox?.classList.add('hidden');
+
+        const file = inputFile.files?.[0];
+        if (!file) return;
+
+        try {
+            const rawText = await file.text();
+            let parsed;
+            try {
+                parsed = JSON.parse(rawText);
+            } catch {
+                throw new Error('El fitxer seleccionat no té un format JSON vàlid.');
+            }
+
+            const dryRun = await apiFetch('/backup/restore?dry_run=1', {
+                method: 'POST',
+                body: JSON.stringify(parsed),
+            });
+
+            backupPayloadValidat = parsed;
+            const c = dryRun.counts || {};
+            const dataBackup = dryRun.exported_at ? formatDataHora(dryRun.exported_at) : 'Sense data';
+            if (detallBox) {
+                detallBox.innerHTML = `
+                    <p class="font-semibold text-abis-900">Còpia vàlida detectada (${escapeHtml(dataBackup)})</p>
+                    <p class="text-abis-700 tabular-nums">
+                        <strong>${c.puntos ?? 0}</strong> punts ·
+                        <strong>${c.tiradas ?? 0}</strong> tirades ·
+                        <strong>${c.tirada_especies ?? 0}</strong> captures ·
+                        <strong>${c.cebos ?? 0}</strong> esquers ·
+                        <strong>${c.especies ?? 0}</strong> espècies
+                    </p>
+                `;
+            }
+            previewBox?.classList.remove('hidden');
+        } catch (error) {
+            if (errorBox) {
+                errorBox.textContent = `Còpia no vàlida: ${error.message}`;
+                errorBox.classList.remove('hidden');
+            }
+        }
+    });
+
+    btnConfirmar?.addEventListener('click', async () => {
+        if (!backupPayloadValidat) return;
+
+        btnConfirmar.disabled = true;
+        const span = btnConfirmar.querySelector('span');
+        const textOrig = span?.textContent || 'Confirmar restauració';
+        if (span) span.textContent = 'Restaurant...';
+
+        try {
+            const res = await apiFetch('/backup/restore', {
+                method: 'POST',
+                body: JSON.stringify(backupPayloadValidat),
+            });
+
+            const r = res.restored || {};
+            tancarModal();
+            await Promise.all([carregarCatalegs(), carregarHistorial()]);
+            const secStats = document.getElementById('sec-estadistiques');
+            if (secStats && !secStats.classList.contains('hidden')) {
+                carregarEstadistiques();
+            }
+            mostrarToast(
+                `Còpia restaurada: ${r.puntos ?? 0} punts i ${r.tiradas ?? 0} tirades.`,
+                'ok'
+            );
+        } catch (error) {
+            if (errorBox) {
+                errorBox.textContent = `Error restaurant la còpia: ${error.message}`;
+                errorBox.classList.remove('hidden');
+            }
+        } finally {
+            btnConfirmar.disabled = false;
+            if (span) span.textContent = textOrig;
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     configurarTema();
     configurarPWAiOffline();
     configurarNavegacio();
+    configurarModalBackup();
     configurarControlsMapa();
     configurarRosaVents();
     configurarEstatCel();

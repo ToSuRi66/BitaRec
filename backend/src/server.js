@@ -20,7 +20,7 @@ const FRONTEND_DIR = process.env.FRONTEND_DIR || path.resolve(__dirname, '../../
 const app = express();
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 // Comprovació de salut de l'API i connexió a MariaDB
 app.get('/api/health', async (_req, res) => {

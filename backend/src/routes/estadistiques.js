@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { handleDbError, parsePositiveInt } from '../utils/validation.js';
+import { VALID_ALTURAS, VALID_TALLAS, handleDbError, parsePositiveInt } from '../utils/validation.js';
 
 const router = Router();
 
@@ -26,8 +26,7 @@ router.get('/', async (_req, res) => {
             [topEsquers],
             [natVsArt],
             [perFranja],
-            [perColumna],
-            [perTalla],
+            [tallaColumnaRows],
             [perMarea],
             [perVent],
             [perCel],
@@ -37,7 +36,7 @@ router.get('/', async (_req, res) => {
                     COUNT(DISTINCT t.id) AS total_tirades,
                     COUNT(DISTINCT DATE(t.fecha_hora)) AS dies_pesca,
                     COUNT(te.especie_id) AS total_captures,
-                    SUM(CASE WHEN te.talla = 'Inferior minima' THEN 1 ELSE 0 END) AS total_sota_minima
+                    SUM(CASE WHEN FIND_IN_SET('Inferior minima', te.talla) > 0 THEN 1 ELSE 0 END) AS total_sota_minima
                 FROM tiradas t
                 LEFT JOIN tirada_especies te ON te.tirada_id = t.id
             `),
@@ -59,7 +58,7 @@ router.get('/', async (_req, res) => {
                     e.id, e.nombre,
                     COUNT(*) AS vegades,
                     SUM(CASE WHEN te.actividad = 'Mucho' THEN 1 ELSE 0 END) AS molt_count,
-                    SUM(CASE WHEN te.talla = 'Inferior minima' THEN 1 ELSE 0 END) AS sota_minima_count
+                    SUM(CASE WHEN FIND_IN_SET('Inferior minima', te.talla) > 0 THEN 1 ELSE 0 END) AS sota_minima_count
                 FROM tirada_especies te
                 INNER JOIN especies e ON e.id = te.especie_id
                 GROUP BY e.id
@@ -98,17 +97,7 @@ router.get('/', async (_req, res) => {
                 GROUP BY franja
                 ORDER BY captures DESC, tirades DESC
             `),
-            pool.query(`
-                SELECT altura_fondo AS columna, COUNT(*) AS total
-                FROM tirada_especies
-                GROUP BY altura_fondo
-                ORDER BY total DESC
-            `),
-            pool.query(`
-                SELECT talla, COUNT(*) AS total
-                FROM tirada_especies
-                GROUP BY talla
-            `),
+            pool.query('SELECT talla, altura_fondo FROM tirada_especies'),
             pool.query(`
                 SELECT
                     t.marea_estado AS marea,
@@ -158,6 +147,31 @@ router.get('/', async (_req, res) => {
             };
         }
 
+        const tallaCounts = new Map(VALID_TALLAS.map((t) => [t, 0]));
+        const columnaCounts = new Map(VALID_ALTURAS.map((a) => [a, 0]));
+
+        for (const row of tallaColumnaRows) {
+            const tallas = row.talla ? String(row.talla).split(',').map((s) => s.trim()).filter(Boolean) : [];
+            for (const t of tallas) {
+                if (tallaCounts.has(t)) tallaCounts.set(t, tallaCounts.get(t) + 1);
+            }
+            const altures = row.altura_fondo
+                ? String(row.altura_fondo).split(',').map((s) => s.trim()).filter(Boolean)
+                : [];
+            for (const a of altures) {
+                if (columnaCounts.has(a)) columnaCounts.set(a, columnaCounts.get(a) + 1);
+            }
+        }
+
+        const perTalla = VALID_TALLAS
+            .map((t) => ({ talla: t, total: tallaCounts.get(t) || 0 }))
+            .filter((item) => item.total > 0);
+
+        const perColumna = VALID_ALTURAS
+            .map((a) => ({ columna: a, total: columnaCounts.get(a) || 0 }))
+            .filter((item) => item.total > 0)
+            .sort((a, b) => b.total - a.total);
+
         return res.json({
             resum: {
                 total_tirades: Number(r.total_tirades || 0),
@@ -191,14 +205,8 @@ router.get('/', async (_req, res) => {
                 tirades: Number(f.tirades || 0),
                 captures: Number(f.captures || 0),
             })),
-            per_columna: perColumna.map((c) => ({
-                columna: c.columna,
-                total: Number(c.total || 0),
-            })),
-            per_talla: perTalla.map((t) => ({
-                talla: t.talla,
-                total: Number(t.total || 0),
-            })),
+            per_columna: perColumna,
+            per_talla: perTalla,
             per_marea: perMarea.map((m) => ({
                 marea: m.marea,
                 tirades: Number(m.tirades || 0),
@@ -282,6 +290,31 @@ router.get('/punt/:id', async (req, res) => {
         }
 
         const p = puntRows[0];
+        const tallaCounts = new Map(VALID_TALLAS.map((t) => [t, 0]));
+        const columnaCounts = new Map(VALID_ALTURAS.map((a) => [a, 0]));
+
+        for (const row of tallaColumnaRows) {
+            const tallas = row.talla ? String(row.talla).split(',').map((s) => s.trim()).filter(Boolean) : [];
+            for (const t of tallas) {
+                if (tallaCounts.has(t)) tallaCounts.set(t, tallaCounts.get(t) + 1);
+            }
+            const altures = row.altura_fondo
+                ? String(row.altura_fondo).split(',').map((s) => s.trim()).filter(Boolean)
+                : [];
+            for (const a of altures) {
+                if (columnaCounts.has(a)) columnaCounts.set(a, columnaCounts.get(a) + 1);
+            }
+        }
+
+        const perTalla = VALID_TALLAS
+            .map((t) => ({ talla: t, total: tallaCounts.get(t) || 0 }))
+            .filter((item) => item.total > 0);
+
+        const perColumna = VALID_ALTURAS
+            .map((a) => ({ columna: a, total: columnaCounts.get(a) || 0 }))
+            .filter((item) => item.total > 0)
+            .sort((a, b) => b.total - a.total);
+
         return res.json({
             punt: {
                 ...p,

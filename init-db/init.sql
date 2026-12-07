@@ -58,8 +58,8 @@ CREATE TABLE IF NOT EXISTS tirada_especies (
     tirada_id INT NOT NULL,
     especie_id INT NOT NULL,
     actividad ENUM('Poco', 'Normal', 'Mucho') NOT NULL DEFAULT 'Normal',
-    talla ENUM('Inferior minima', 'Pequeño', 'Mediano', 'Grande') NOT NULL DEFAULT 'Mediano',
-    altura_fondo ENUM('Fondo', 'Medio fondo') NOT NULL DEFAULT 'Fondo',
+    talla SET('Inferior minima', 'Pequeño', 'Mediano', 'Grande') NOT NULL DEFAULT 'Mediano',
+    altura_fondo SET('Fondo', 'Medio fondo') NOT NULL DEFAULT 'Fondo',
     PRIMARY KEY (tirada_id, especie_id),
     CONSTRAINT fk_te_tirada FOREIGN KEY (tirada_id)
         REFERENCES tiradas(id) ON UPDATE CASCADE ON DELETE CASCADE,

@@ -5,6 +5,7 @@ import {
     VALID_ALTURAS,
     VALID_TALLAS,
     handleDbError,
+    parseMultiEnum,
     parseOptionalNumber,
     parseOptionalString,
     parsePositiveInt,
@@ -73,21 +74,21 @@ function normalizeEspeciesPayload(body) {
             return { error: `actividad ha de ser un de: ${VALID_ACTIVIDADES.join(', ')}` };
         }
 
-        const talla = item?.talla || 'Mediano';
-        if (!VALID_TALLAS.includes(talla)) {
-            return { error: `talla ha de ser un de: ${VALID_TALLAS.join(', ')}` };
+        const tallaParsed = parseMultiEnum(item?.talla, VALID_TALLAS, 'Mediano');
+        if (!tallaParsed.ok) {
+            return { error: `talla: ${tallaParsed.error}` };
         }
 
-        const alturaFondo = item?.altura_fondo || 'Fondo';
-        if (!VALID_ALTURAS.includes(alturaFondo)) {
-            return { error: `altura_fondo ha de ser un de: ${VALID_ALTURAS.join(', ')}` };
+        const alturaParsed = parseMultiEnum(item?.altura_fondo, VALID_ALTURAS, 'Fondo');
+        if (!alturaParsed.ok) {
+            return { error: `altura_fondo: ${alturaParsed.error}` };
         }
 
         cleaned.push({
             especie_id: especieId,
             actividad,
-            talla,
-            altura_fondo: alturaFondo,
+            talla: tallaParsed.value,
+            altura_fondo: alturaParsed.value,
         });
     }
 
@@ -203,12 +204,16 @@ async function fetchEspeciesByTiradaIds(executor, tiradaIds) {
 
     for (const row of rows) {
         if (!map.has(row.tirada_id)) map.set(row.tirada_id, []);
+        const tallas = row.talla ? String(row.talla).split(',').filter(Boolean) : [];
+        const alturasFondo = row.altura_fondo ? String(row.altura_fondo).split(',').filter(Boolean) : [];
         map.get(row.tirada_id).push({
             especie_id: row.especie_id,
             especie_nombre: row.especie_nombre,
             actividad: row.actividad,
             talla: row.talla,
+            tallas,
             altura_fondo: row.altura_fondo,
+            alturas_fondo: alturasFondo,
         });
     }
 

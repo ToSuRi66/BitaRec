@@ -40,6 +40,18 @@ const MIGRATIONS = [
                 ADD COLUMN IF NOT EXISTS cielo_estado VARCHAR(30) NULL AFTER marea_estado`,
         ],
     },
+    {
+        id: '005_multiselect_talla_altura',
+        description: 'Converteix talla i altura_fondo de tirada_especies a SET per permetre multiselecció',
+        statements: [
+            `ALTER TABLE tirada_especies
+                MODIFY COLUMN talla VARCHAR(100) NOT NULL DEFAULT 'Mediano',
+                MODIFY COLUMN altura_fondo VARCHAR(50) NOT NULL DEFAULT 'Fondo'`,
+            `ALTER TABLE tirada_especies
+                MODIFY COLUMN talla SET('Inferior minima', 'Pequeño', 'Mediano', 'Grande') NOT NULL DEFAULT 'Mediano',
+                MODIFY COLUMN altura_fondo SET('Fondo', 'Medio fondo') NOT NULL DEFAULT 'Fondo'`,
+        ],
+    },
 ];
 
 export async function runMigrations() {

@@ -1,6 +1,6 @@
 # Roadmap i llista de TODO — BitaRec
 
-Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.4**).
+Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.4.1**).
 
 ---
 
@@ -31,6 +31,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 
 ### Captures i historial
 - [x] **Filtres avançats a la Bitàcora:** filtres per punt de sonda, esquer i espècie a tots els dispositius + direcció de vent i rang de dates (*Des de / Fins a*) a la vista d'escriptori.
+- [x] **Multiselecció a Talla i Columna d'aigua:** migració automàtica `005_multiselect_talla_altura` (`SET` a MariaDB), botons tàctils multiselecció a *Captura* (amb mínim 1 opció activa), suport a *Bitàcora* (targetes, taula i CSV), mode edició, cua offline i recompte precís a *Stats* (`FIND_IN_SET`).
 - [ ] **Camps extra de tirada:** valorar afegir `peso_total_kg`, tècnica/modalitat (`Fondeig`, `Deriva`, `Jigging`, `Curricà`, `Calamar`) i càlcul automàtic de **fase lunar** segons la data.
 
 ### Estadístiques, patrons i Recap
@@ -39,6 +40,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 
 ### Experiència d'escriptori
 - [x] **Layout panoràmic per a escriptori (`lg:` / `xl:`):** interfície a amplada completa de monitor (`lg:max-w-none`) amb cinta superior nàutica, accents de color per targeta (`mar`, `llautó`, `posidònia`, `boia`) i funcions exclusives d'escriptori sense tocar el mòbil: formulari en 2 columnes + barra lateral d'últimes 5 tirades (*Copiar condicions* / *Editar*) + **Gestor de catàlegs** (*Esquers* i *Espècies*) a *Captura*; filtres laterals de vent/dates, selector **Targetes / Taula** (fins a 3 columnes) i **Exportar CSV** a *Bitàcora*; mapa panoràmic (`620–700px`) + llista/formulari al costat a *Punts*; i graella KPI/3 columnes de colors a *Stats*.
+- [ ] **Pantalla inicial dedicada d'escriptori («Inici — Estació de Terra»):** obrir l'escriptori directament en un panell inicial separat de *Captura* (mantenint *Captura* com a entrada principal en mòbil) amb KPIs, gestors complets i editables d'**Esquers** i **Espècies** en columnes separades, i resum d'activitat/punts.
 
 ---
 
@@ -46,13 +48,19 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 
 ### Multimèdia i còpies de seguretat
 - [ ] **Fotos de captures:** permetre adjuntar fotos a una tirada guardades en un volum local (ignorat per Git), amb compressió lleugera per a mòbil.
-- [ ] **Restauració de còpies des de la UI:** permetre pujar i restaurar una còpia JSON des de la interfície *(descàrrega JSON al botó «Còpia» i exportació **CSV** a la vista d'escriptori ja operatives)*.
+- [x] **Restauració de còpies des de la UI:** modal «Còpia de seguretat» (descarregar `.json` + restaurar), endpoint `POST /api/backup/restore` amb validació prèvia (`?dry_run=1`), previsualització de comptadors i transacció SQL atòmica amb protecció de claus foranes.
 
 ### Experiència d'usuari
 - [x] **Modes visuals a bord (Dia / Ple sol / Nit / Sonda):** selector persistent al capçal (`localStorage` + variables CSS) per alternar entre carta nàutica clara (*Dia*), alta visibilitat blanc/negre amb vores reforçades (*Ple sol*), mode fosc marí suau (*Nit*) i visió nocturna vermella sobre negre OLED (*Sonda*, com un plotter nàutic).
 
 ### Tècnic i qualitat
-- [ ] **Proves automatitzades de l'API:** script de tests (`node:test`) integrat al repo per validar CRUD, migracions i integritat de claus foranes abans de cada publicació a `main`.
+- [x] **Proves automatitzades de l'API:** suite de tests (`node:test` a `backend/tests/api.test.js`, script `npm test`) que valida salut, CRUD, multiselecció, integritat de claus foranes (`409`) i `dry_run` de restauració sense tocar dades reals.
+
+---
+
+## v2.0 — Fites majors (reservat, no abordar encara)
+
+- [ ] **Suport multiusuari:** autenticació d'usuaris (registre/inici de sessió), aïllament de punts de sonda, tirades, estadístiques i còpies per usuari (i opció de compartir marques o embarcacions si escau), amb migració neta de les dades existents cap al compte principal.
 
 ---
 

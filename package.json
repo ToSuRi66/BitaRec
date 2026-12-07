@@ -4,7 +4,8 @@
   "description": "Eines de desenvolupament de BitaRec (compilació de Tailwind CSS)",
   "scripts": {
     "css:build": "tailwindcss -i ./frontend/css/tailwind-input.css -o ./frontend/css/tailwind.css --minify",
-    "css:watch": "tailwindcss -i ./frontend/css/tailwind-input.css -o ./frontend/css/tailwind.css --watch"
+    "css:watch": "tailwindcss -i ./frontend/css/tailwind-input.css -o ./frontend/css/tailwind.css --watch",
+    "test": "node --test backend/tests/api.test.js"
   },
   "devDependencies": {
     "tailwindcss": "^3.4.17"
