@@ -1,6 +1,6 @@
 # Roadmap i llista de TODO — BitaRec
 
-Full de ruta reorganitzat per **prioritats** a la branca `dev` (versió estable publicada a `main`: **v1.5**).
+Full de ruta reorganitzat per **prioritats** a la branca `dev` (versió estable publicada a `main`: **v1.5.1**).
 
 ---
 
@@ -9,7 +9,6 @@ Full de ruta reorganitzat per **prioritats** a la branca `dev` (versió estable 
 - [ ] **Inventari d'equip i muntatges (*Armari de pesca*):** gestió a l'Estació de Terra de canyes, rodets, línies/trenats (diàmetre i data de canvi), jigs, potaeres, ploms, hams i aparells (*Volantí 3 hams*, *Jig 60g*, etc.), amb estats de manteniment (*A punt*, *Revisar*, *Estoc baix*) i vincle opcional a cada tirada per analitzar quin equip rendeix millor a *Stats*.
 - [ ] **Previsió marina a 3–5 dies (Estació de Terra):** widget a `Inici` (Open-Meteo Marine + Weather) amb vent, ratxes, altura/període d'onatge, temperatura de l'aigua i fase lunar per planificar la propera sortida.
 - [ ] **Temperatura de l'aigua i pressió atmosfèrica (`hPa`):** afegir `temp_aigua_c` i `pressio_hpa` autocompletats des d'Open-Meteo al botó «Omplir meteo» per detectar patrons d'activitat segons canvis de pressió i temperatura.
-- [ ] **Guia de talles mínimes legals (Balears / Mediterrani):** referència ràpida per espècie integrada a *Captura* i *Inici* (amb opció d'introduir cm i avisar automàticament si és `< Mínima`).
 
 ---
 
@@ -38,7 +37,10 @@ Full de ruta reorganitzat per **prioritats** a la branca `dev` (versió estable 
 
 ---
 
-## Històric completat (`v1.0` – `v1.5`)
+## Històric completat (`v1.0` – `v1.5.1`)
+
+### v1.5.1 — Guia de talles mínimes legals (Illes Balears)
+- [x] **Guia de talles mínimes legals (CAIB, 100% offline):** modal amb 42 espècies oficials de Balears (cercador, filtre *El meu catàleg*, *Peixos*, *Cefalòpodes* i *Reserves / Vedes*), etiquetes clicables al catàleg d'*Inici* i comprovador automàtic en `cm` a *Captura* que marca `< Mínima`.
 
 ### v1.5 — Modalitat, fase lunar, fotos, Recap i color / Sonda
 - [x] **Modalitat, pes i fase lunar automàtica:** migració `006_tiradas_modalidad_foto` (`modalidad`, `peso_total_kg` i càlcul astronòmic de fase lunar a *Captura*, *Bitàcora*, CSV, *Stats* i *Recap*).

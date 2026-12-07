@@ -195,6 +195,16 @@
                         </svg>
                         <span>Exportar CSV</span>
                     </button>
+                    <button type="button" data-obrir-guia-talles class="btn-secundario bg-carta-50 py-2 px-3 text-xs">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
+                            <path d="m14.5 12.5 2-2"/>
+                            <path d="m11.5 9.5 2-2"/>
+                            <path d="m8.5 6.5 2-2"/>
+                            <path d="m17.5 15.5 2-2"/>
+                        </svg>
+                        <span>Guia de talles</span>
+                    </button>
                     <button type="button" data-obrir-backup class="btn-secundario bg-carta-50 py-2 px-3 text-xs">
                         <span>Còpia / Restaurar</span>
                     </button>
@@ -633,10 +643,42 @@
 
                     <!-- Selector d'espècie -->
                     <div>
-                        <label for="especie-id" class="label-campo">Peix / Espècie capturada</label>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label for="especie-id" class="text-sm font-medium text-abis-700 whitespace-nowrap">Peix / Espècie capturada</label>
+                            <button type="button" data-obrir-guia-talles class="btn-secundario whitespace-nowrap shrink-0">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
+                                    <path d="m14.5 12.5 2-2"/>
+                                    <path d="m11.5 9.5 2-2"/>
+                                </svg>
+                                <span>Guia de talles</span>
+                            </button>
+                        </div>
                         <select id="especie-id" name="especie_id" class="input-campo">
                             <option value="">Carregant espècies...</option>
                         </select>
+
+                        <!-- Referència automàtica de talla mínima legal (Illes Balears) + comprovador en cm -->
+                        <div id="avis-talla-legal" class="hidden mt-2.5 p-3 rounded-xl bg-llauto-50/90 border border-llauto-200 text-xs space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p id="text-talla-legal-titol" class="font-semibold text-abis-900"></p>
+                                    <p id="text-talla-legal-nota" class="text-[11px] text-abis-600 mt-0.5"></p>
+                                </div>
+                                <div id="wrap-comprovador-cm" class="hidden flex items-center gap-1.5 shrink-0">
+                                    <label for="input-mida-cm" class="text-[11px] font-medium text-abis-700 whitespace-nowrap">Mesura (cm):</label>
+                                    <input type="number"
+                                           id="input-mida-cm"
+                                           min="1"
+                                           max="300"
+                                           step="0.5"
+                                           inputmode="decimal"
+                                           placeholder="cm"
+                                           class="w-20 px-2 py-1 rounded-lg bg-carta-50 border border-carta-300 text-xs text-abis-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-mar-600/25">
+                                </div>
+                            </div>
+                            <p id="resultat-comprovador-cm" class="hidden text-xs font-semibold"></p>
+                        </div>
 
                         <div id="nueva-especie-box" class="hidden mt-3 p-3.5 rounded-xl bg-mar-50/70 border border-mar-200/80">
                             <input
@@ -1208,6 +1250,55 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Modal Guia de Talles Mínimes Legals (Illes Balears / Mediterrani) -->
+    <div id="modal-guia-talles"
+         class="hidden fixed inset-0 z-50 bg-abis-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="titol-modal-talles">
+        <div class="card-nautica card-accent-llauto w-full max-w-4xl space-y-4 shadow-xl max-h-[90vh] flex flex-col">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-carta-200 shrink-0">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-llauto-600">Normativa recreativa · Illes Balears (CAIB)</p>
+                    <h2 id="titol-modal-talles" class="font-serif text-xl sm:text-2xl font-semibold text-abis-900">Guia de talles mínimes legals</h2>
+                </div>
+                <button type="button"
+                        id="btn-tancar-modal-talles"
+                        class="btn-secundario px-2.5 py-1.5 shrink-0"
+                        aria-label="Tancar guia de talles">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Avís pràctic de mesura i quotes -->
+            <div class="p-3 rounded-xl bg-mar-50/80 border border-mar-200/80 text-xs text-abis-700 space-y-1 shrink-0">
+                <p><strong class="text-mar-700">Com mesurar:</strong> longitud total des del morro fins a l'extrem de la cua estesa. <strong class="text-mar-700">Quota general:</strong> màx. 5 kg/llicència i dia (+ peça major).</p>
+                <p class="text-[11px] text-abis-500">Orientatiu segons la normativa vigent de la CAIB (disponible 100% offline a bord). Dins <strong>Reserves Marines</strong> algunes talles i vedes són més estrictes.</p>
+            </div>
+
+            <!-- Cercador i filtres de categoria -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
+                <input type="search"
+                       id="cerca-guia-talles"
+                       placeholder="Cercar espècie (ex: Sard, Orada, Pagell, Cap-roig, Déntol...)"
+                       class="input-campo py-2 text-xs sm:text-sm flex-1">
+                <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar guia de talles">
+                    <button type="button" class="chip-opcio active text-[11px]" data-guia-cat="totes">Totes</button>
+                    <button type="button" class="chip-opcio text-[11px]" data-guia-cat="cataleg">El meu catàleg</button>
+                    <button type="button" class="chip-opcio text-[11px]" data-guia-cat="peixos">Peixos</button>
+                    <button type="button" class="chip-opcio text-[11px]" data-guia-cat="cefalopodes">Cefalòpodes</button>
+                    <button type="button" class="chip-opcio text-[11px]" data-guia-cat="reserves">Reserves / Vedes</button>
+                </div>
+            </div>
+
+            <!-- Llistat d'espècies -->
+            <div id="llista-guia-talles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 overflow-y-auto pr-1 flex-1 min-h-0"></div>
         </div>
     </div>
 

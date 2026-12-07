@@ -660,6 +660,7 @@ function reiniciarControlsTactils() {
     establirEstatCel('');
     establirModalitat('');
     netejarPreviewFotoCaptura();
+    actualitzarAvisTallaLegal('');
     reiniciarPillsQualitatius();
 }
 
@@ -2146,11 +2147,18 @@ function renderitzarIniciEspecies(capturesPerEspecie) {
         .map((e) => {
             const caps = capturesPerEspecie.get(e.id) || 0;
             const capsText = caps === 1 ? '1 captura registrada' : `${caps} captures registrades`;
+            const refLegal = cercarTallaLegalPerNom(e.nombre);
+            const legalPill = refLegal
+                ? `<button type="button" data-inici-veure-talla="${escapeHtml(e.nombre)}" title="${escapeHtml(refLegal.nota || 'Veure normativa a la guia')}" class="px-1.5 py-0.5 rounded-md bg-llauto-50 border border-llauto-200 text-llauto-600 text-[10px] font-semibold tabular-nums hover:bg-llauto-100 transition-colors cursor-pointer shrink-0">${escapeHtml(refLegal.talla_badge)}</button>`
+                : '';
 
             return `
                 <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-carta-100/80 border border-carta-300/70 hover:border-mar-200 transition-colors">
                     <div class="min-w-0 flex-1">
-                        <span class="text-sm font-medium text-abis-900 block truncate">${escapeHtml(e.nombre)}</span>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-sm font-medium text-abis-900 truncate">${escapeHtml(e.nombre)}</span>
+                            ${legalPill}
+                        </div>
                         <p class="text-[11px] text-abis-400 tabular-nums mt-0.5">${capsText}</p>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
@@ -2180,6 +2188,12 @@ function renderitzarIniciEspecies(capturesPerEspecie) {
             `;
         })
         .join('');
+
+    listEl.querySelectorAll('[data-inici-veure-talla]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            obrirModalGuiaTalles(btn.dataset.iniciVeureTalla || '');
+        });
+    });
 
     listEl.querySelectorAll('[data-edit-inici-especie]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4025,12 +4039,303 @@ function configurarModalFoto() {
     });
 }
 
+// =======================================================
+// GUIA DE TALLES MÍNIMES LEGALS (ILLES BALEARS — CAIB)
+// =======================================================
+const GUIA_TALLES_BALEARS = [
+    // Espàrids i peixos de costa / fons molt habituals a Balears
+    { nom: 'Sard / Sargo', cientific: 'Diplodus sargus', talla_cm: 23, talla_badge: '≥ 23 cm', categoria: 'peixos', alies: ['sard', 'sargo', 'sarg'], nota: 'Talla molt superior als 15 cm peninsulars.' },
+    { nom: 'Orada / Dorada', cientific: 'Sparus aurata', talla_cm: 20, talla_badge: '≥ 20 cm', categoria: 'peixos', alies: ['orada', 'dorada'], nota: 'Longitud total (morro a cua estesa).' },
+    { nom: 'Pagell / Breca', cientific: 'Pagellus erythrinus', talla_cm: 15, talla_badge: '≥ 15 cm', categoria: 'peixos', alies: ['pagell', 'pajel', 'pagel', 'breca'], nota: 'En reserves marines pot ser superior.' },
+    { nom: 'Pàguera / Pagre', cientific: 'Pagrus pagrus', talla_cm: 18, talla_badge: '≥ 18 cm', categoria: 'peixos', alies: ['paguera', 'pagre', 'pargo'], nota: 'Longitud total.' },
+    { nom: 'Déntol / Dentón', cientific: 'Dentex dentex', talla_cm: 35, talla_badge: '≥ 35 cm', categoria: 'peixos', alies: ['dentol', 'denton'], nota: 'Una de les talles més estrictes del Mediterrani.' },
+    { nom: 'Variada / Mojarra', cientific: 'Diplodus vulgaris', talla_cm: 18, talla_badge: '≥ 18 cm', categoria: 'peixos', alies: ['variada', 'mojarra', 'vidriada'], nota: 'Longitud total.' },
+    { nom: 'Morruda / Picudo', cientific: 'Diplodus puntazzo', talla_cm: 18, talla_badge: '≥ 18 cm', categoria: 'peixos', alies: ['morruda', 'picudo', 'sargo picudo'], nota: 'Longitud total.' },
+    { nom: 'Esparrall / Raspallón', cientific: 'Diplodus annularis', talla_cm: 12, talla_badge: '≥ 12 cm', categoria: 'peixos', alies: ['esparrall', 'esparrai', 'raspallon'], nota: 'Longitud total.' },
+    { nom: 'Sarg reial / Sargo breado', cientific: 'Diplodus cervinus', talla_cm: 15, talla_badge: '≥ 15 cm', categoria: 'peixos', alies: ['sarg reial', 'sargo breado', 'sargo real'], nota: 'Revisar normativa específica de reserves marines.' },
+    { nom: 'Mabre / Herrera', cientific: 'Lithognathus mormyrus', talla_cm: 20, talla_badge: '≥ 20 cm', categoria: 'peixos', alies: ['mabre', 'herrera'], nota: 'Longitud total.' },
+    { nom: 'Besuc / Aligote', cientific: 'Pagellus acarne', talla_cm: 17, talla_badge: '≥ 17 cm', categoria: 'peixos', alies: ['besuc', 'aligote'], nota: 'Longitud total.' },
+    { nom: 'Goràs / Besugo', cientific: 'Pagellus bogaraveo', talla_cm: 33, talla_badge: '≥ 33 cm', categoria: 'peixos', alies: ['goras', 'besugo'], nota: 'Peix de profunditat.' },
+    { nom: 'Salpa / Salema', cientific: 'Sarpa salpa', talla_cm: 15, talla_badge: '≥ 15 cm', categoria: 'peixos', alies: ['salpa', 'salema'], nota: 'Longitud total.' },
+    { nom: 'Boga', cientific: 'Boops boops', talla_cm: 11, talla_badge: '≥ 11 cm', categoria: 'peixos', alies: ['boga'], nota: 'Longitud total.' },
+    { nom: 'Gerret i xucla', cientific: 'Spicara spp.', talla_cm: 11, talla_badge: '≥ 11 cm', categoria: 'peixos', alies: ['gerret', 'xucla', 'caramel', 'chucla'], nota: 'Longitud total.' },
+    { nom: 'Moll / Salmonete', cientific: 'Mullus spp.', talla_cm: 11, talla_badge: '≥ 11 cm', categoria: 'peixos', alies: ['moll', 'salmonete', 'roget'], nota: 'Moll de roca i de fang.' },
+    { nom: 'Llobarro / Lubina', cientific: 'Dicentrarchus labrax', talla_cm: 25, talla_badge: '≥ 25 cm', categoria: 'peixos', alies: ['llobarro', 'lubina', 'robalo'], nota: 'En reserves marines pot exigir talles superiors.' },
+    { nom: 'Cap-roig / Cabracho', cientific: 'Scorpaena scrofa', talla_cm: 30, talla_badge: '≥ 30 cm', categoria: 'peixos', alies: ['cap-roig', 'cap roig', 'caproig', 'cabracho', 'rotja'], nota: 'Actualitzat a 30 cm a les Illes Balears.' },
+    { nom: 'Verderol · Cirviola / Serviola', cientific: 'Seriola dumerili', talla_cm: 35, talla_badge: '≥ 35 cm', categoria: 'peixos', alies: ['verderol', 'cirviola', 'serviola', 'lecha', 'pez limon'], nota: 'Talla mínima permanent de 35 cm a Balears.' },
+    { nom: 'Anfós / Mero', cientific: 'Epinephelus marginatus', talla_cm: 35, talla_badge: '≥ 35 cm', categoria: 'peixos', alies: ['anfos', 'mero'], nota: 'Restringit o superior en reserves; altres meros (llis, blanc, bord, xerna): 45 cm.' },
+    { nom: 'Xerna / Mero dentón', cientific: 'Epinephelus caninus / Polyprion', talla_cm: 45, talla_badge: '≥ 45 cm', categoria: 'peixos', alies: ['xerna', 'cherna', 'anfos llis', 'anfos blanc', 'anfos bord', 'pampol rascas'], nota: '45 cm per a xerna, anfós llis, blanc, bord i pàmpol rascàs.' },
+    { nom: 'Escorball / Corvallo', cientific: 'Sciaena umbra', talla_cm: 30, talla_badge: '≥ 30 cm', categoria: 'peixos', alies: ['escorball', 'corvallo', 'corvina negra'], nota: 'Espècie sensible; respectar reserves.' },
+    { nom: 'Gall de Sant Pere', cientific: 'Zeus faber', talla_cm: 30, talla_badge: '≥ 30 cm', categoria: 'peixos', alies: ['gall', 'gall de sant pere', 'san pedro'], nota: 'Longitud total.' },
+    { nom: 'Rap / Rape', cientific: 'Lophius spp.', talla_cm: 30, talla_badge: '≥ 30 cm', categoria: 'peixos', alies: ['rap', 'rape'], nota: 'Longitud total.' },
+    { nom: 'Verat i bis / Caballa', cientific: 'Scomber spp.', talla_cm: 18, talla_badge: '≥ 18 cm', categoria: 'peixos', alies: ['verat', 'bis', 'caballa', 'estornino'], nota: 'Longitud total.' },
+    { nom: 'Sorell / Jurel', cientific: 'Trachurus spp.', talla_cm: 15, talla_badge: '≥ 15 cm', categoria: 'peixos', alies: ['sorell', 'jurel'], nota: 'Longitud total.' },
+    { nom: 'Agulla / Aguja', cientific: 'Belone belone', talla_cm: 25, talla_badge: '≥ 25 cm', categoria: 'peixos', alies: ['agulla', 'aguja'], nota: 'Longitud total.' },
+    { nom: 'Llissa / Lisa', cientific: 'Mugilidae spp.', talla_cm: 16, talla_badge: '≥ 16 cm', categoria: 'peixos', alies: ['llissa', 'lisa', 'mugil', 'llisa'], nota: 'Longitud total.' },
+    { nom: 'Castanyola / Japuta', cientific: 'Brama brama', talla_cm: 16, talla_badge: '≥ 16 cm', categoria: 'peixos', alies: ['castanyola', 'japuta', 'palometa'], nota: 'Longitud total.' },
+    { nom: 'Lluç / Merluza', cientific: 'Merluccius merluccius', talla_cm: 20, talla_badge: '≥ 20 cm', categoria: 'peixos', alies: ['lluc', 'merluza'], nota: 'Longitud total.' },
+    { nom: 'Palaia / Lenguado', cientific: 'Solea vulgaris', talla_cm: 20, talla_badge: '≥ 20 cm', categoria: 'peixos', alies: ['palaia', 'lenguado', 'llenguado'], nota: 'Longitud total.' },
+    { nom: 'Sardina', cientific: 'Sardina pilchardus', talla_cm: 11, talla_badge: '≥ 11 cm', categoria: 'peixos', alies: ['sardina'], nota: 'Longitud total.' },
+    { nom: 'Aladroc / Boquerón', cientific: 'Engraulis encrasicolus', talla_cm: 9, talla_badge: '≥ 9 cm', categoria: 'peixos', alies: ['aladroc', 'boqueron', 'anxova'], nota: 'Longitud total.' },
+    { nom: 'Mussola / Musola', cientific: 'Mustelus spp.', talla_cm: 95, talla_badge: '≥ 95 cm', categoria: 'peixos', alies: ['mussola', 'musola'], nota: 'Longitud total.' },
+    { nom: 'Tonyina vermella / Atún rojo', cientific: 'Thunnus thynnus', talla_cm: 115, talla_badge: '≥ 115 cm', categoria: 'reserves', alies: ['tonyina', 'atun', 'atun rojo'], nota: '115 cm o 30 kg. Requereix autorització específica i respectar campanya/veda.' },
+    // Espècies amb regulació especial a Reserves Marines o Vedes a Balears
+    { nom: 'Càntera / Chopa', cientific: 'Spondyliosoma cantharus', talla_cm: null, talla_reserva_cm: 20, talla_badge: '20 cm (res.)', categoria: 'reserves', alies: ['cantera', 'chopa'], nota: 'Sense talla general obligatòria fora de reserves; dins Reserves Marines: mínim 20 cm.' },
+    { nom: 'Serrà · Vaca / Serrano', cientific: 'Serranus scriba / cabrilla', talla_cm: null, talla_reserva_cm: 14, talla_badge: '14 cm (res.)', categoria: 'reserves', alies: ['serra', 'serrano', 'vaca', 'vaca serrana'], nota: 'Sense talla general fora de reserves; dins Reserves Marines: mínim 14 cm.' },
+    { nom: 'Raor / Galán', cientific: 'Xyrichthys novacula', talla_cm: null, talla_badge: 'Veda abr–ago', categoria: 'reserves', alies: ['raor', 'galan', 'lorito'], nota: 'Veda anual obligatòria (1 d\'abril – 31 d\'agost) i quotes estrictes per persona/barca.' },
+    { nom: 'Oblada', cientific: 'Oblada melanura', talla_cm: null, talla_badge: 'Sense mín. gen.', categoria: 'reserves', alies: ['oblada'], nota: 'Sense talla mínima general a la CAIB; respectar exemplars juvenils i quota de 5 kg/dia.' },
+    // Cefalòpodes i altres
+    { nom: 'Pop de roca / Pulpo', cientific: 'Octopus vulgaris', talla_cm: null, talla_badge: '≥ 1 kg', categoria: 'cefalopodes', alies: ['pop', 'pulpo', 'pop de roca'], nota: 'Pes mínim obligatori d\'1 kg per exemplar.' },
+    { nom: 'Calamar i Sípia / Sepia', cientific: 'Loligo vulgaris / Sepia officinalis', talla_cm: null, talla_badge: 'Màx. 10/dia', categoria: 'cefalopodes', alies: ['calamar', 'sipia', 'sepia', 'choc', 'xoco'], nota: 'Sense talla mínima en cm, però màxim 10 exemplars conjunts/dia i prohibit usar llums.' },
+    { nom: 'Bogamarí / Erizo', cientific: 'Paracentrotus / Sphaerechinus', talla_cm: 5, talla_badge: '≥ 5 / 6 cm', categoria: 'cefalopodes', alies: ['bogamari', 'erizo', 'garota'], nota: '5 cm diàmetre (comú) o 6 cm (violeta), sense comptar les pues. Revisar veda.' },
+];
+
+let guiaTallesCategoria = 'totes';
+let guiaTallesCerca = '';
+let tallaLegalActiva = null;
+
+function normalitzarTextCerca(str) {
+    return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+function cercarTallaLegalPerNom(nomEspecie) {
+    const net = normalitzarTextCerca(nomEspecie);
+    if (!net) return null;
+
+    // 1. Coincidència exacta per àlies
+    for (const item of GUIA_TALLES_BALEARS) {
+        if (item.alies.some((a) => normalitzarTextCerca(a) === net)) {
+            return item;
+        }
+    }
+    // 2. Coincidència parcial (p. ex. "Sargo comú", "Càntera grossa")
+    for (const item of GUIA_TALLES_BALEARS) {
+        if (
+            normalitzarTextCerca(item.nom).includes(net) ||
+            item.alies.some((a) => net.includes(normalitzarTextCerca(a)) && a.length >= 4)
+        ) {
+            return item;
+        }
+    }
+    return null;
+}
+
+function activarChipTallaInferior() {
+    const group = document.querySelector('[data-pill-group="talla"]');
+    const hidden = document.getElementById('talla');
+    if (!group || !hidden) return;
+    const buttons = Array.from(group.querySelectorAll('button[data-value]'));
+    const infBtn = buttons.find((b) => b.dataset.value === 'Inferior minima');
+    if (!infBtn) return;
+    if (!infBtn.classList.contains('active')) {
+        infBtn.classList.add('active');
+        const actius = buttons.filter((b) => b.classList.contains('active')).map((b) => b.dataset.value);
+        hidden.value = actius.join(',');
+    }
+}
+
+function actualitzarAvisTallaLegal(nomEspecie) {
+    const box = document.getElementById('avis-talla-legal');
+    const titol = document.getElementById('text-talla-legal-titol');
+    const nota = document.getElementById('text-talla-legal-nota');
+    const wrapCm = document.getElementById('wrap-comprovador-cm');
+    const inputCm = document.getElementById('input-mida-cm');
+    const resCm = document.getElementById('resultat-comprovador-cm');
+    if (!box) return;
+
+    const match = cercarTallaLegalPerNom(nomEspecie);
+    tallaLegalActiva = match;
+    if (inputCm) inputCm.value = '';
+    if (resCm) {
+        resCm.textContent = '';
+        resCm.classList.add('hidden');
+    }
+
+    if (!match) {
+        box.classList.add('hidden');
+        return;
+    }
+
+    const limitCm = match.talla_cm ?? match.talla_reserva_cm ?? null;
+    if (titol) {
+        titol.textContent = `Talla legal Balears (${match.nom}): ${match.talla_badge}`;
+    }
+    if (nota) {
+        nota.textContent = match.nota || '';
+    }
+    if (wrapCm) {
+        wrapCm.classList.toggle('hidden', !limitCm);
+    }
+    box.classList.remove('hidden');
+}
+
+function renderitzarLlistaGuiaTalles() {
+    const listEl = document.getElementById('llista-guia-talles');
+    if (!listEl) return;
+
+    const query = normalitzarTextCerca(guiaTallesCerca);
+    const nomsCataleg = catalegEspecies.map((e) => e.nombre);
+
+    const filtrades = GUIA_TALLES_BALEARS.filter((item) => {
+        if (guiaTallesCategoria === 'cataleg') {
+            const alCataleg = nomsCataleg.some((n) => cercarTallaLegalPerNom(n)?.nom === item.nom);
+            if (!alCataleg) return false;
+        } else if (guiaTallesCategoria !== 'totes' && item.categoria !== guiaTallesCategoria) {
+            return false;
+        }
+
+        if (query) {
+            const haystack = normalitzarTextCerca(`${item.nom} ${item.cientific} ${item.alies.join(' ')} ${item.nota || ''}`);
+            if (!haystack.includes(query)) return false;
+        }
+        return true;
+    });
+
+    if (filtrades.length === 0) {
+        listEl.innerHTML = '<p class="col-span-full text-xs text-abis-400 italic py-4 text-center">Cap espècie trobada amb aquest filtre.</p>';
+        return;
+    }
+
+    listEl.innerHTML = filtrades
+        .map((item) => {
+            const badgeStyle =
+                item.categoria === 'reserves'
+                    ? 'bg-boia-50 border-boia-200 text-boia-700'
+                    : item.categoria === 'cefalopodes'
+                      ? 'bg-posidonia-50 border-posidonia-200 text-posidonia-700'
+                      : 'bg-llauto-50 border-llauto-200 text-llauto-600';
+
+            return `
+                <div class="p-3 rounded-xl bg-carta-100/90 border border-carta-300/80 space-y-1.5 flex flex-col justify-between">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-abis-900 leading-snug">${escapeHtml(item.nom)}</p>
+                            <p class="text-[11px] italic text-abis-400 truncate">${escapeHtml(item.cientific)}</p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-lg border text-xs font-bold tabular-nums whitespace-nowrap shrink-0 ${badgeStyle}">
+                            ${escapeHtml(item.talla_badge)}
+                        </span>
+                    </div>
+                    ${item.nota ? `<p class="text-[11px] text-abis-600 leading-relaxed">${escapeHtml(item.nota)}</p>` : ''}
+                </div>
+            `;
+        })
+        .join('');
+}
+
+function obrirModalGuiaTalles(cercaInicial = '') {
+    const modal = document.getElementById('modal-guia-talles');
+    const inputCerca = document.getElementById('cerca-guia-talles');
+    if (!modal) return;
+
+    guiaTallesCerca = cercaInicial;
+    if (inputCerca) inputCerca.value = cercaInicial;
+    if (cercaInicial) {
+        guiaTallesCategoria = 'totes';
+        document.querySelectorAll('[data-guia-cat]').forEach((b) => {
+            b.classList.toggle('active', b.dataset.guiaCat === 'totes');
+        });
+    }
+
+    renderitzarLlistaGuiaTalles();
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    if (!cercaInicial && esEscriptori()) inputCerca?.focus();
+}
+
+function configurarGuiaTalles() {
+    const modal = document.getElementById('modal-guia-talles');
+    const btnTancar = document.getElementById('btn-tancar-modal-talles');
+    const inputCerca = document.getElementById('cerca-guia-talles');
+    const selectEspecie = document.getElementById('especie-id');
+    const novaEspecieInput = document.getElementById('nueva-especie-input');
+    const inputCm = document.getElementById('input-mida-cm');
+    const resCm = document.getElementById('resultat-comprovador-cm');
+
+    const tancar = () => {
+        modal?.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    document.querySelectorAll('[data-obrir-guia-talles]').forEach((btn) => {
+        btn.addEventListener('click', () => obrirModalGuiaTalles(''));
+    });
+
+    btnTancar?.addEventListener('click', tancar);
+    modal?.addEventListener('click', (ev) => {
+        if (ev.target === modal) tancar();
+    });
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+            tancar();
+        }
+    });
+
+    inputCerca?.addEventListener('input', (ev) => {
+        guiaTallesCerca = ev.target.value || '';
+        renderitzarLlistaGuiaTalles();
+    });
+
+    document.querySelectorAll('[data-guia-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            guiaTallesCategoria = btn.dataset.guiaCat;
+            document.querySelectorAll('[data-guia-cat]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.guiaCat === guiaTallesCategoria);
+            });
+            renderitzarLlistaGuiaTalles();
+        });
+    });
+
+    // Sincronització automàtica en triar o escriure una espècie a Captura
+    selectEspecie?.addEventListener('change', () => {
+        const val = selectEspecie.value;
+        if (!val || val === '__nuevo__') {
+            actualitzarAvisTallaLegal(novaEspecieInput?.value || '');
+            return;
+        }
+        const found = catalegEspecies.find((e) => String(e.id) === String(val));
+        actualitzarAvisTallaLegal(found?.nombre || '');
+    });
+
+    novaEspecieInput?.addEventListener('input', (ev) => {
+        actualitzarAvisTallaLegal(ev.target.value || '');
+    });
+
+    // Comprovador ràpid en cm amb activació automàtica de "< Mínima"
+    inputCm?.addEventListener('input', () => {
+        if (!resCm || !tallaLegalActiva) return;
+        const val = Number(inputCm.value);
+        const limit = tallaLegalActiva.talla_cm ?? tallaLegalActiva.talla_reserva_cm;
+        if (!inputCm.value || !Number.isFinite(val) || val <= 0 || !limit) {
+            resCm.textContent = '';
+            resCm.classList.add('hidden');
+            return;
+        }
+
+        const etiquetaReserva = tallaLegalActiva.talla_cm === null ? ' (referència reserves marines)' : '';
+        resCm.classList.remove('hidden', 'text-boia-700', 'text-posidonia-700');
+        if (val < limit) {
+            resCm.classList.add('text-boia-700');
+            resCm.textContent = `⚠ ${val} cm és inferior a la mínima de ${limit} cm${etiquetaReserva} — marcat "< Mínima".`;
+            activarChipTallaInferior();
+        } else {
+            resCm.classList.add('text-posidonia-700');
+            resCm.textContent = `✓ ${val} cm compleix la talla mínima (${limit} cm${etiquetaReserva}).`;
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     configurarTema();
     configurarPWAiOffline();
     configurarNavegacio();
     configurarModalBackup();
     configurarModalFoto();
+    configurarGuiaTalles();
     configurarStatsRecap();
     configurarControlsMapa();
     configurarRosaVents();
