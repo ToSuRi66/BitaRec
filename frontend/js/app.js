@@ -81,8 +81,11 @@ let editingPuntId = null;
 let editingTiradaId = null;
 let syncingOffline = false;
 let vistaBitacora = 'targetes';
-let catalegTabActiu = 'cebos';
 let ultimesTiradesFiltrades = [];
+let totesLesTirades = [];
+let filtreIniciCeboTipus = 'tots';
+let cercaIniciCebos = '';
+let cercaIniciEspecies = '';
 
 // Estat del mapa Leaflet
 let mapaPunts = null;
@@ -358,25 +361,37 @@ function configurarPWAiOffline() {
     actualitzarBarraOffline();
 }
 
+function esEscriptori() {
+    return window.innerWidth >= 1024;
+}
+
+function seccioInicial() {
+    return esEscriptori() ? 'inici' : 'captura';
+}
+
 function mostrarSeccion(seccion) {
+    const dest = seccion === 'inici' && !esEscriptori() ? 'captura' : seccion;
+
     document.querySelectorAll('.seccion').forEach((el) => {
         el.classList.add('hidden');
     });
 
-    const target = document.getElementById(`sec-${seccion}`);
+    const target = document.getElementById(`sec-${dest}`);
     if (target) {
         target.classList.remove('hidden');
     }
 
     document.querySelectorAll('.nav-pill[data-seccion]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.seccion === seccion);
+        btn.classList.toggle('active', btn.dataset.seccion === dest);
     });
 
-    if (seccion === 'historial') {
+    if (dest === 'inici') {
+        renderitzarPanellInici();
+    } else if (dest === 'historial') {
         carregarHistorial();
-    } else if (seccion === 'punto') {
+    } else if (dest === 'punto') {
         inicialitzarOActualitzarMapa();
-    } else if (seccion === 'estadistiques') {
+    } else if (dest === 'estadistiques') {
         carregarEstadistiques();
     }
 
@@ -434,7 +449,14 @@ function configurarNavegacio() {
     });
 
     document.getElementById('brand-home-btn')?.addEventListener('click', () => {
-        mostrarSeccion('captura');
+        mostrarSeccion(seccioInicial());
+    });
+
+    window.addEventListener('resize', () => {
+        const secInici = document.getElementById('sec-inici');
+        if (secInici && !secInici.classList.contains('hidden') && !esEscriptori()) {
+            mostrarSeccion('captura');
+        }
     });
 
     document.getElementById('btn-anar-nou-punt')?.addEventListener('click', () => {
@@ -1183,6 +1205,8 @@ async function carregarPunts(selectedId = null) {
     } else {
         carregarResumPunt('');
     }
+
+    renderitzarPanellInici();
 }
 
 // =======================================================
@@ -1517,7 +1541,7 @@ async function carregarEsquers(selectedId = null) {
         select.value = String(previ);
     }
 
-    renderitzarDesktopCataleg();
+    renderitzarPanellInici();
 }
 
 async function carregarEspecies(selectedId = null) {
@@ -1564,11 +1588,11 @@ async function carregarEspecies(selectedId = null) {
         select.value = String(previ);
     }
 
-    renderitzarDesktopCataleg();
+    renderitzarPanellInici();
 }
 
 // =======================================================
-// FUNCIONS EXCLUSIVES D'ESCRIPTORI (SIDEBAR, CATÀLEGS, CSV, TAULA)
+// FUNCIONS EXCLUSIVES D'ESCRIPTORI (INICI, SIDEBAR, CSV, TAULA)
 // =======================================================
 function actualitzarDesktopResum(tirades) {
     const kpiBox = document.getElementById('desktop-kpi-resum');
@@ -1672,53 +1696,111 @@ function aplicarCondicionsDeTirada(t) {
     mostrarToast(`Condicions copiades del Punt ${num}.`, 'info');
 }
 
-function renderitzarDesktopCataleg() {
-    const listEl = document.getElementById('desktop-llista-cataleg');
-    const inputEl = document.getElementById('input-desktop-cataleg');
-    const natWrap = document.getElementById('wrap-desktop-cebo-nat');
+function calcularComptadorsUsInici() {
+    const usPerCebo = new Map();
+    const capturesPerEspecie = new Map();
+    const tiradesPerPunt = new Map();
+
+    for (const t of totesLesTirades) {
+        if (t.cebo_id) {
+            usPerCebo.set(t.cebo_id, (usPerCebo.get(t.cebo_id) || 0) + 1);
+        }
+        if (t.punto_id) {
+            tiradesPerPunt.set(t.punto_id, (tiradesPerPunt.get(t.punto_id) || 0) + 1);
+        }
+        for (const e of t.especies || []) {
+            capturesPerEspecie.set(e.especie_id, (capturesPerEspecie.get(e.especie_id) || 0) + 1);
+        }
+    }
+
+    return { usPerCebo, capturesPerEspecie, tiradesPerPunt };
+}
+
+function renderitzarIniciCebos(usPerCebo) {
+    const listEl = document.getElementById('llista-inici-cebos');
+    const countEl = document.getElementById('inici-count-cebos');
     if (!listEl) return;
 
-    const esCebos = catalegTabActiu === 'cebos';
-    if (inputEl) inputEl.placeholder = esCebos ? 'Nou esquer...' : 'Nova espècie...';
-    if (natWrap) natWrap.classList.toggle('hidden', !esCebos);
+    if (countEl) countEl.textContent = String(catalegCebos.length);
 
-    const items = esCebos ? catalegCebos : catalegEspecies;
-    if (items.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-abis-400 italic">Catàleg buit.</p>';
+    const query = cercaIniciCebos.trim().toLowerCase();
+    const filtrats = catalegCebos.filter((c) => {
+        if (filtreIniciCeboTipus === 'natural' && !c.es_natural) return false;
+        if (filtreIniciCeboTipus === 'artificial' && c.es_natural) return false;
+        if (query && !c.nombre.toLowerCase().includes(query)) return false;
+        return true;
+    });
+
+    if (filtrats.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-abis-400 italic py-2">Cap esquer coincideix amb el filtre.</p>';
         return;
     }
 
-    listEl.innerHTML = items
-        .map((item) => {
-            const badgeClass = esCebos
-                ? item.es_natural
-                    ? 'bg-posidonia-50 border-posidonia-200 text-posidonia-700'
-                    : 'bg-mar-50 border-mar-200 text-mar-700'
-                : 'bg-mar-50 border-mar-200 text-mar-700';
-            const suffix = esCebos && !item.es_natural ? ' (art.)' : '';
+    listEl.innerHTML = filtrats
+        .map((c) => {
+            const usos = usPerCebo.get(c.id) || 0;
+            const tipusBadge = c.es_natural
+                ? '<span class="px-2 py-0.5 rounded-md bg-posidonia-50 border border-posidonia-200 text-posidonia-700 text-[11px] font-medium">Natural</span>'
+                : '<span class="px-2 py-0.5 rounded-md bg-mar-50 border border-mar-200 text-mar-700 text-[11px] font-medium">Artificial</span>';
+            const usText = usos === 1 ? '1 tirada' : `${usos} tirades`;
+
             return `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium ${badgeClass}">
-                    <span>${escapeHtml(item.nombre)}${suffix}</span>
-                    <button type="button"
-                            data-del-cataleg-id="${escapeHtml(item.id)}"
-                            data-del-cataleg-nom="${escapeHtml(item.nombre)}"
-                            title="Eliminar ${escapeHtml(item.nombre)}"
-                            class="opacity-65 hover:opacity-100 hover:text-boia-700 cursor-pointer leading-none">×</button>
-                </span>
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-carta-100/80 border border-carta-300/70 hover:border-posidonia-200 transition-colors">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-sm font-medium text-abis-900 truncate">${escapeHtml(c.nombre)}</span>
+                            ${tipusBadge}
+                        </div>
+                        <p class="text-[11px] text-abis-400 tabular-nums mt-0.5">${usText}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button"
+                                class="p-1.5 rounded-lg border border-carta-300 bg-carta-50 text-abis-500 hover:text-mar-700 hover:bg-mar-50 transition-colors cursor-pointer"
+                                title="Editar ${escapeHtml(c.nombre)}"
+                                aria-label="Editar ${escapeHtml(c.nombre)}"
+                                data-edit-inici-cebo="${escapeHtml(c.id)}">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 20h9"/>
+                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                class="p-1.5 rounded-lg border border-carta-300 bg-carta-50 text-abis-500 hover:text-boia-700 hover:bg-boia-50 transition-colors cursor-pointer"
+                                title="Eliminar ${escapeHtml(c.nombre)}"
+                                aria-label="Eliminar ${escapeHtml(c.nombre)}"
+                                data-del-inici-cebo="${escapeHtml(c.id)}"
+                                data-del-inici-cebo-nom="${escapeHtml(c.nombre)}">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
             `;
         })
         .join('');
 
-    listEl.querySelectorAll('[data-del-cataleg-id]').forEach((btn) => {
+    listEl.querySelectorAll('[data-edit-inici-cebo]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const c = catalegCebos.find((item) => String(item.id) === String(btn.dataset.editIniciCebo));
+            if (!c) return;
+            iniciarEdicioIniciCebo(c);
+        });
+    });
+
+    listEl.querySelectorAll('[data-del-inici-cebo]').forEach((btn) => {
         btn.addEventListener('click', async () => {
-            const id = btn.dataset.delCatalegId;
-            const nom = btn.dataset.delCatalegNom;
-            const tipus = catalegTabActiu;
-            if (!window.confirm(`Vols eliminar "${nom}" del catàleg?`)) return;
+            const id = btn.dataset.delIniciCebo;
+            const nom = btn.dataset.delIniciCeboNom;
+            if (!window.confirm(`Vols eliminar l'esquer "${nom}" del catàleg?`)) return;
             try {
-                await apiFetch(`/${tipus}/${id}`, { method: 'DELETE' });
-                await (tipus === 'cebos' ? carregarEsquers() : carregarEspecies());
-                mostrarToast(`"${nom}" eliminat del catàleg.`, 'ok');
+                await apiFetch(`/cebos/${id}`, { method: 'DELETE' });
+                if (document.getElementById('inici-cebo-edit-id')?.value === String(id)) {
+                    cancelarEdicioIniciCebo();
+                }
+                await carregarEsquers();
+                mostrarToast(`Esquer "${nom}" eliminat.`, 'ok');
             } catch (error) {
                 mostrarToast(error.message, 'error');
             }
@@ -1726,44 +1808,421 @@ function renderitzarDesktopCataleg() {
     });
 }
 
+function renderitzarIniciEspecies(capturesPerEspecie) {
+    const listEl = document.getElementById('llista-inici-especies');
+    const countEl = document.getElementById('inici-count-especies');
+    if (!listEl) return;
+
+    if (countEl) countEl.textContent = String(catalegEspecies.length);
+
+    const query = cercaIniciEspecies.trim().toLowerCase();
+    const filtrades = catalegEspecies.filter((e) => {
+        if (query && !e.nombre.toLowerCase().includes(query)) return false;
+        return true;
+    });
+
+    if (filtrades.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-abis-400 italic py-2">Cap espècie coincideix amb la cerca.</p>';
+        return;
+    }
+
+    listEl.innerHTML = filtrades
+        .map((e) => {
+            const caps = capturesPerEspecie.get(e.id) || 0;
+            const capsText = caps === 1 ? '1 captura registrada' : `${caps} captures registrades`;
+
+            return `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-carta-100/80 border border-carta-300/70 hover:border-mar-200 transition-colors">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-sm font-medium text-abis-900 block truncate">${escapeHtml(e.nombre)}</span>
+                        <p class="text-[11px] text-abis-400 tabular-nums mt-0.5">${capsText}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button"
+                                class="p-1.5 rounded-lg border border-carta-300 bg-carta-50 text-abis-500 hover:text-mar-700 hover:bg-mar-50 transition-colors cursor-pointer"
+                                title="Editar ${escapeHtml(e.nombre)}"
+                                aria-label="Editar ${escapeHtml(e.nombre)}"
+                                data-edit-inici-especie="${escapeHtml(e.id)}">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 20h9"/>
+                                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                            </svg>
+                        </button>
+                        <button type="button"
+                                class="p-1.5 rounded-lg border border-carta-300 bg-carta-50 text-abis-500 hover:text-boia-700 hover:bg-boia-50 transition-colors cursor-pointer"
+                                title="Eliminar ${escapeHtml(e.nombre)}"
+                                aria-label="Eliminar ${escapeHtml(e.nombre)}"
+                                data-del-inici-especie="${escapeHtml(e.id)}"
+                                data-del-inici-especie-nom="${escapeHtml(e.nombre)}">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        })
+        .join('');
+
+    listEl.querySelectorAll('[data-edit-inici-especie]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const e = catalegEspecies.find((item) => String(item.id) === String(btn.dataset.editIniciEspecie));
+            if (!e) return;
+            iniciarEdicioIniciEspecie(e);
+        });
+    });
+
+    listEl.querySelectorAll('[data-del-inici-especie]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.delIniciEspecie;
+            const nom = btn.dataset.delIniciEspecieNom;
+            if (!window.confirm(`Vols eliminar l'espècie "${nom}" del catàleg?`)) return;
+            try {
+                await apiFetch(`/especies/${id}`, { method: 'DELETE' });
+                if (document.getElementById('inici-especie-edit-id')?.value === String(id)) {
+                    cancelarEdicioIniciEspecie();
+                }
+                await carregarEspecies();
+                mostrarToast(`Espècie "${nom}" eliminada.`, 'ok');
+            } catch (error) {
+                mostrarToast(error.message, 'error');
+            }
+        });
+    });
+}
+
+function renderitzarIniciActivitatIPunts(tiradesPerPunt) {
+    const feedBox = document.getElementById('inici-ultimes-tirades');
+    const puntsBox = document.getElementById('inici-llista-punts');
+
+    if (feedBox) {
+        const recents = totesLesTirades.slice(0, 5);
+        if (recents.length === 0) {
+            feedBox.innerHTML = '<p class="text-xs text-abis-400 italic">Encara no hi ha tirades registrades.</p>';
+        } else {
+            feedBox.innerHTML = recents
+                .map((t) => {
+                    const num = String(t.numero_sonda).padStart(3, '0');
+                    const franja = momentDelDia(t.fecha_hora);
+                    const dataCurta = formatDataHora(t.fecha_hora);
+                    const espPills =
+                        t.especies && t.especies.length > 0
+                            ? t.especies
+                                  .map((e) => {
+                                      const esInf = teTallaInferior(e.talla);
+                                      const tal = formatMultiLabel(e.talla, LABELS_TALLA);
+                                      return `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium ${
+                                          esInf
+                                              ? 'bg-boia-50 text-boia-700 border border-boia-200'
+                                              : 'bg-mar-50 text-mar-700 border border-mar-200/80'
+                                      }">${escapeHtml(e.especie_nombre)} · ${escapeHtml(tal)}</span>`;
+                                  })
+                                  .join('')
+                            : '<span class="text-xs text-abis-400 italic">Sense captura</span>';
+
+                    return `
+                        <div class="p-3 rounded-xl bg-carta-100 border border-carta-300/80 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-llauto-50 border border-llauto-200 text-llauto-600 text-[11px] font-semibold tabular-nums">
+                                    Punt ${escapeHtml(num)}${t.punto_nombre ? ` · ${escapeHtml(t.punto_nombre)}` : ''}
+                                </span>
+                                <span class="text-[11px] text-abis-400 tabular-nums">${escapeHtml(dataCurta)}${franja ? ` · ${escapeHtml(franja)}` : ''}</span>
+                            </div>
+                            <p class="text-xs text-abis-700">
+                                Esquer: <strong class="text-posidonia-700">${escapeHtml(t.cebo_nombre)}</strong>
+                            </p>
+                            <div class="flex flex-wrap gap-1">${espPills}</div>
+                            <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                                <button type="button" class="btn-secundario py-1 px-2 text-[11px]" data-inici-editar-tirada="${escapeHtml(t.id)}">
+                                    Editar
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                })
+                .join('');
+
+            feedBox.querySelectorAll('[data-inici-editar-tirada]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    iniciarEdicioTirada(btn.dataset.iniciEditarTirada);
+                });
+            });
+        }
+    }
+
+    if (puntsBox) {
+        if (catalegPunts.length === 0) {
+            puntsBox.innerHTML = '<p class="text-xs text-abis-400 italic">Encara no hi ha marques registrades.</p>';
+        } else {
+            const ordenats = [...catalegPunts].sort((a, b) => {
+                const diff = (tiradesPerPunt.get(b.id) || 0) - (tiradesPerPunt.get(a.id) || 0);
+                if (diff !== 0) return diff;
+                return a.numero_sonda - b.numero_sonda;
+            });
+
+            puntsBox.innerHTML = ordenats
+                .map((p) => {
+                    const num = String(p.numero_sonda).padStart(3, '0');
+                    const nTir = tiradesPerPunt.get(p.id) || 0;
+                    const meta = [
+                        p.profundidad_m !== null ? `${p.profundidad_m} m` : null,
+                        p.tipo_fondo || null,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ');
+
+                    return `
+                        <button type="button"
+                                data-inici-filtrar-punt="${escapeHtml(p.id)}"
+                                class="w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-carta-100/80 border border-carta-300/70 hover:border-boia-200 hover:bg-carta-50 transition-colors cursor-pointer">
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-abis-900 truncate tabular-nums">
+                                    Punt ${escapeHtml(num)}${p.nombre ? ` · ${escapeHtml(p.nombre)}` : ''}
+                                </p>
+                                ${meta ? `<p class="text-[11px] text-abis-500 truncate">${escapeHtml(meta)}</p>` : ''}
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-carta-50 border border-carta-300 text-[11px] font-semibold text-abis-700 tabular-nums shrink-0">
+                                ${nTir} ${nTir === 1 ? 'tirada' : 'tirades'}
+                            </span>
+                        </button>
+                    `;
+                })
+                .join('');
+
+            puntsBox.querySelectorAll('[data-inici-filtrar-punt]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const puntId = btn.dataset.iniciFiltrarPunt;
+                    const sel = document.getElementById('filtre-punt');
+                    if (sel) sel.value = puntId;
+                    mostrarSeccion('historial');
+                });
+            });
+        }
+    }
+}
+
+function renderitzarPanellInici() {
+    const kpiGrid = document.getElementById('inici-kpi-grid');
+    if (!kpiGrid) return;
+
+    const { usPerCebo, capturesPerEspecie, tiradesPerPunt } = calcularComptadorsUsInici();
+
+    const totalCaptures = totesLesTirades.reduce((acc, t) => acc + (t.especies?.length || 0), 0);
+    const naturalsCount = catalegCebos.filter((c) => c.es_natural).length;
+    const artificialsCount = catalegCebos.length - naturalsCount;
+    const especiesAmbCaptures = capturesPerEspecie.size;
+
+    kpiGrid.innerHTML = `
+        <button type="button" data-inici-goto="punto" class="text-left p-4 rounded-2xl kpi-llauto border hover:shadow-sm transition-shadow cursor-pointer">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-llauto-600">Punts de sonda</p>
+            <p class="font-serif text-3xl font-semibold text-abis-900 tabular-nums mt-1">${catalegPunts.length}</p>
+            <p class="text-[11px] text-abis-500 mt-0.5">Veure al mapa →</p>
+        </button>
+        <button type="button" data-inici-goto="historial" class="text-left p-4 rounded-2xl kpi-mar border hover:shadow-sm transition-shadow cursor-pointer">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-mar-700">Tirades</p>
+            <p class="font-serif text-3xl font-semibold text-abis-900 tabular-nums mt-1">${totesLesTirades.length}</p>
+            <p class="text-[11px] text-abis-500 mt-0.5">Obrir bitàcora →</p>
+        </button>
+        <button type="button" data-inici-goto="estadistiques" class="text-left p-4 rounded-2xl kpi-posidonia border hover:shadow-sm transition-shadow cursor-pointer">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-posidonia-700">Captures totals</p>
+            <p class="font-serif text-3xl font-semibold text-abis-900 tabular-nums mt-1">${totalCaptures}</p>
+            <p class="text-[11px] text-abis-500 mt-0.5">Anàlisi i patrons →</p>
+        </button>
+        <div class="p-4 rounded-2xl kpi-posidonia border">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-posidonia-700">Esquers</p>
+            <p class="font-serif text-3xl font-semibold text-abis-900 tabular-nums mt-1">${catalegCebos.length}</p>
+            <p class="text-[11px] text-abis-500 tabular-nums mt-0.5">${naturalsCount} nat. · ${artificialsCount} art.</p>
+        </div>
+        <div class="p-4 rounded-2xl kpi-mar border">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-mar-700">Espècies</p>
+            <p class="font-serif text-3xl font-semibold text-abis-900 tabular-nums mt-1">${catalegEspecies.length}</p>
+            <p class="text-[11px] text-abis-500 tabular-nums mt-0.5">${especiesAmbCaptures} amb captures</p>
+        </div>
+    `;
+
+    kpiGrid.querySelectorAll('[data-inici-goto]').forEach((btn) => {
+        btn.addEventListener('click', () => mostrarSeccion(btn.dataset.iniciGoto));
+    });
+
+    renderitzarIniciCebos(usPerCebo);
+    renderitzarIniciEspecies(capturesPerEspecie);
+    renderitzarIniciActivitatIPunts(tiradesPerPunt);
+}
+
+function iniciarEdicioIniciCebo(cebo) {
+    const idInput = document.getElementById('inici-cebo-edit-id');
+    const nomInput = document.getElementById('input-inici-cebo-nom');
+    const natCheck = document.getElementById('check-inici-cebo-nat');
+    const banner = document.getElementById('banner-edit-inici-cebo');
+    const text = document.getElementById('text-edit-inici-cebo');
+    const btn = document.getElementById('btn-submit-inici-cebo');
+
+    if (idInput) idInput.value = String(cebo.id);
+    if (nomInput) {
+        nomInput.value = cebo.nombre;
+        nomInput.focus();
+    }
+    if (natCheck) natCheck.checked = Boolean(cebo.es_natural);
+    if (text) text.textContent = `Editant: ${cebo.nombre}`;
+    banner?.classList.remove('hidden');
+    if (btn) btn.textContent = 'Guardar';
+}
+
+function cancelarEdicioIniciCebo() {
+    const idInput = document.getElementById('inici-cebo-edit-id');
+    const nomInput = document.getElementById('input-inici-cebo-nom');
+    const natCheck = document.getElementById('check-inici-cebo-nat');
+    const banner = document.getElementById('banner-edit-inici-cebo');
+    const btn = document.getElementById('btn-submit-inici-cebo');
+
+    if (idInput) idInput.value = '';
+    if (nomInput) nomInput.value = '';
+    if (natCheck) natCheck.checked = true;
+    banner?.classList.add('hidden');
+    if (btn) btn.textContent = '+ Afegir';
+}
+
+function iniciarEdicioIniciEspecie(especie) {
+    const idInput = document.getElementById('inici-especie-edit-id');
+    const nomInput = document.getElementById('input-inici-especie-nom');
+    const banner = document.getElementById('banner-edit-inici-especie');
+    const text = document.getElementById('text-edit-inici-especie');
+    const btn = document.getElementById('btn-submit-inici-especie');
+
+    if (idInput) idInput.value = String(especie.id);
+    if (nomInput) {
+        nomInput.value = especie.nombre;
+        nomInput.focus();
+    }
+    if (text) text.textContent = `Editant: ${especie.nombre}`;
+    banner?.classList.remove('hidden');
+    if (btn) btn.textContent = 'Guardar';
+}
+
+function cancelarEdicioIniciEspecie() {
+    const idInput = document.getElementById('inici-especie-edit-id');
+    const nomInput = document.getElementById('input-inici-especie-nom');
+    const banner = document.getElementById('banner-edit-inici-especie');
+    const btn = document.getElementById('btn-submit-inici-especie');
+
+    if (idInput) idInput.value = '';
+    if (nomInput) nomInput.value = '';
+    banner?.classList.add('hidden');
+    if (btn) btn.textContent = '+ Afegir';
+}
+
 function configurarDesktopControls() {
     document.getElementById('btn-desktop-veure-bitacora')?.addEventListener('click', () => {
         mostrarSeccion('historial');
     });
 
-    document.querySelectorAll('[data-cataleg-tab]').forEach((btn) => {
+    document.getElementById('btn-captura-anar-inici')?.addEventListener('click', () => {
+        mostrarSeccion('inici');
+    });
+
+    document.getElementById('btn-inici-nova-tirada')?.addEventListener('click', () => {
+        mostrarSeccion('captura');
+    });
+
+    document.getElementById('btn-inici-anar-mapa')?.addEventListener('click', () => {
+        mostrarSeccion('punto');
+    });
+
+    document.getElementById('btn-inici-veure-punts')?.addEventListener('click', () => {
+        mostrarSeccion('punto');
+    });
+
+    document.getElementById('btn-inici-veure-bitacora')?.addEventListener('click', () => {
+        mostrarSeccion('historial');
+    });
+
+    document.getElementById('btn-inici-exportar-csv')?.addEventListener('click', () => {
+        exportarBitacoraCSV(totesLesTirades);
+    });
+
+    document.getElementById('btn-cancel-inici-cebo')?.addEventListener('click', cancelarEdicioIniciCebo);
+    document.getElementById('btn-cancel-inici-especie')?.addEventListener('click', cancelarEdicioIniciEspecie);
+
+    document.getElementById('cerca-inici-cebos')?.addEventListener('input', (ev) => {
+        cercaIniciCebos = ev.target.value || '';
+        const { usPerCebo } = calcularComptadorsUsInici();
+        renderitzarIniciCebos(usPerCebo);
+    });
+
+    document.querySelectorAll('[data-filtre-cebo-tipus]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            catalegTabActiu = btn.dataset.catalegTab;
-            document.querySelectorAll('[data-cataleg-tab]').forEach((b) => {
-                b.classList.toggle('active', b.dataset.catalegTab === catalegTabActiu);
+            filtreIniciCeboTipus = btn.dataset.filtreCeboTipus;
+            document.querySelectorAll('[data-filtre-cebo-tipus]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.filtreCeboTipus === filtreIniciCeboTipus);
             });
-            renderitzarDesktopCataleg();
+            const { usPerCebo } = calcularComptadorsUsInici();
+            renderitzarIniciCebos(usPerCebo);
         });
     });
 
-    document.getElementById('form-desktop-cataleg')?.addEventListener('submit', async (ev) => {
+    document.getElementById('cerca-inici-especies')?.addEventListener('input', (ev) => {
+        cercaIniciEspecies = ev.target.value || '';
+        const { capturesPerEspecie } = calcularComptadorsUsInici();
+        renderitzarIniciEspecies(capturesPerEspecie);
+    });
+
+    document.getElementById('form-inici-cebo')?.addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        const input = document.getElementById('input-desktop-cataleg');
-        const nom = String(input?.value || '').trim();
+        const editId = document.getElementById('inici-cebo-edit-id')?.value || '';
+        const nomInput = document.getElementById('input-inici-cebo-nom');
+        const esNat = Boolean(document.getElementById('check-inici-cebo-nat')?.checked);
+        const nom = String(nomInput?.value || '').trim();
         if (!nom) return;
 
         try {
-            if (catalegTabActiu === 'cebos') {
-                const esNat = Boolean(document.getElementById('check-desktop-cebo-nat')?.checked);
+            if (editId) {
+                await apiFetch(`/cebos/${editId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ nombre: nom, es_natural: esNat }),
+                });
+                cancelarEdicioIniciCebo();
+                await Promise.all([carregarEsquers(), carregarHistorial()]);
+                mostrarToast(`Esquer "${nom}" actualitzat.`, 'ok');
+            } else {
                 await apiFetch('/cebos', {
                     method: 'POST',
                     body: JSON.stringify({ nombre: nom, es_natural: esNat }),
                 });
+                cancelarEdicioIniciCebo();
                 await carregarEsquers();
+                mostrarToast(`Esquer "${nom}" afegit al catàleg.`, 'ok');
+            }
+        } catch (error) {
+            mostrarToast(error.message, 'error');
+        }
+    });
+
+    document.getElementById('form-inici-especie')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const editId = document.getElementById('inici-especie-edit-id')?.value || '';
+        const nomInput = document.getElementById('input-inici-especie-nom');
+        const nom = String(nomInput?.value || '').trim();
+        if (!nom) return;
+
+        try {
+            if (editId) {
+                await apiFetch(`/especies/${editId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ nombre: nom }),
+                });
+                cancelarEdicioIniciEspecie();
+                await Promise.all([carregarEspecies(), carregarHistorial()]);
+                mostrarToast(`Espècie "${nom}" actualitzada.`, 'ok');
             } else {
                 await apiFetch('/especies', {
                     method: 'POST',
                     body: JSON.stringify({ nombre: nom }),
                 });
+                cancelarEdicioIniciEspecie();
                 await carregarEspecies();
+                mostrarToast(`Espècie "${nom}" afegida al catàleg.`, 'ok');
             }
-            if (input) input.value = '';
-            mostrarToast(`"${nom}" afegit al catàleg.`, 'ok');
         } catch (error) {
             mostrarToast(error.message, 'error');
         }
@@ -1779,11 +2238,12 @@ function configurarDesktopControls() {
         });
     });
 
-    document.getElementById('btn-exportar-csv')?.addEventListener('click', exportarBitacoraCSV);
+    document.getElementById('btn-exportar-csv')?.addEventListener('click', () => exportarBitacoraCSV());
 }
 
-function exportarBitacoraCSV() {
-    if (!ultimesTiradesFiltrades || ultimesTiradesFiltrades.length === 0) {
+function exportarBitacoraCSV(llistaCustom = null) {
+    const llista = Array.isArray(llistaCustom) ? llistaCustom : ultimesTiradesFiltrades;
+    if (!llista || llista.length === 0) {
         mostrarToast('No hi ha tirades per exportar amb els filtres actuals.', 'info');
         return;
     }
@@ -1808,7 +2268,7 @@ function exportarBitacoraCSV() {
         'Notes',
     ];
 
-    const rows = ultimesTiradesFiltrades.map((t) => {
+    const rows = llista.map((t) => {
         const espStr = (t.especies || [])
             .map(
                 (e) =>
@@ -2204,8 +2664,10 @@ async function carregarHistorial() {
     try {
         const tirades = await apiFetch(`/tiradas${qs ? `?${qs}` : ''}`);
         if (!qs) {
+            totesLesTirades = tirades;
             guardarCacheLocal('tiradas', tirades);
             actualitzarDesktopResum(tirades);
+            renderitzarPanellInici();
         }
         const filtrades = aplicarFiltresExtra(tirades);
         ultimesTiradesFiltrades = filtrades;
@@ -2213,7 +2675,9 @@ async function carregarHistorial() {
     } catch (error) {
         const cached = !qs ? llegirCacheLocal('tiradas') : null;
         if (cached) {
+            totesLesTirades = cached;
             actualitzarDesktopResum(cached);
+            renderitzarPanellInici();
             const filtrades = aplicarFiltresExtra(cached);
             ultimesTiradesFiltrades = filtrades;
             renderitzarHistorial(filtrades, teFiltres);
@@ -3040,5 +3504,6 @@ document.addEventListener('DOMContentLoaded', () => {
     configurarFormulariTirada();
     configurarUltimesCondicions();
     configurarDesktopControls();
+    mostrarSeccion(seccioInicial());
     carregarCatalegs().then(() => Promise.all([carregarHistorial(), sincronitzarCuaOffline(true)]));
 });

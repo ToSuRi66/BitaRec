@@ -84,6 +84,15 @@
             </div>
 
             <nav class="grid grid-cols-4 sm:flex sm:items-center gap-1 sm:gap-2" aria-label="Navegació principal">
+                <button type="button" class="hidden lg:inline-flex nav-pill" data-seccion="inici">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+                        <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+                        <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+                    </svg>
+                    <span>Inici</span>
+                </button>
                 <button type="button" class="nav-pill active" data-seccion="captura">
                     <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 20h9"/>
@@ -154,6 +163,194 @@
                 <span>Sincronitzar ara</span>
             </button>
         </div>
+
+        <!-- ======================================================= -->
+        <!-- SECCIÓ 0: INICI D'ESCRIPTORI (ESTACIÓ DE TERRA)         -->
+        <!-- ======================================================= -->
+        <section id="sec-inici" class="seccion hidden space-y-6">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Estació de Terra · Panell d'escriptori</p>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Quadre de comandament</h1>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-inici-nova-tirada" class="btn-secundario bg-mar-600 text-white border-mar-600 hover:bg-mar-500 py-2 px-3.5 text-xs">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>Registrar tirada manual</span>
+                    </button>
+                    <button type="button" id="btn-inici-anar-mapa" class="btn-secundario bg-carta-50 py-2 px-3 text-xs">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span>Mapa de punts</span>
+                    </button>
+                    <button type="button" id="btn-inici-exportar-csv" class="btn-secundario bg-carta-50 py-2 px-3 text-xs">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Exportar CSV</span>
+                    </button>
+                    <button type="button" data-obrir-backup class="btn-secundario bg-carta-50 py-2 px-3 text-xs">
+                        <span>Còpia / Restaurar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Franja superior de KPIs -->
+            <div id="inici-kpi-grid" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+            <!-- Espai principal de 3 columnes: Catàleg d'Esquers · Catàleg d'Espècies · Activitat i Punts -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Columna 1: Catàleg d'Esquers -->
+                <div class="lg:col-span-4 card-nautica card-accent-posidonia space-y-4">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200">
+                        <h2 class="font-serif text-xl font-semibold text-abis-900 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-posidonia-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22c4-2 7-6 7-11a7 7 0 0 0-14 0c0 5 3 9 7 11Z"/>
+                                <path d="M12 11v4"/>
+                                <circle cx="12" cy="8" r="1"/>
+                            </svg>
+                            <span>Catàleg d'Esquers</span>
+                        </h2>
+                        <span id="inici-count-cebos" class="px-2.5 py-0.5 rounded-full kpi-posidonia border text-posidonia-700 text-xs font-semibold tabular-nums">0</span>
+                    </div>
+
+                    <!-- Alta / Edició d'esquer -->
+                    <form id="form-inici-cebo" class="space-y-2.5 p-3 rounded-xl bg-carta-100/90 border border-carta-300/80">
+                        <input type="hidden" id="inici-cebo-edit-id" value="">
+                        <div id="banner-edit-inici-cebo" class="hidden flex items-center justify-between gap-2 text-xs text-llauto-600 font-semibold">
+                            <span id="text-edit-inici-cebo">Editant esquer</span>
+                            <button type="button" id="btn-cancel-inici-cebo" class="underline hover:text-abis-900 cursor-pointer">Cancel·lar</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="text"
+                                   id="input-inici-cebo-nom"
+                                   maxlength="60"
+                                   placeholder="Nom de l'esquer (ex: Gamba, Popet...)"
+                                   class="input-campo bg-carta-50 py-2 text-sm flex-1"
+                                   required>
+                            <button type="submit" id="btn-submit-inici-cebo" class="btn-secundario bg-posidonia-600 text-white border-posidonia-600 hover:bg-posidonia-700 py-2 px-3 shrink-0">
+                                + Afegir
+                            </button>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-xs text-abis-700 cursor-pointer select-none">
+                            <input type="checkbox" id="check-inici-cebo-nat" class="w-4 h-4 rounded accent-posidonia-600 cursor-pointer" checked>
+                            <span>És esquer natural (desmarca si és artificial)</span>
+                        </label>
+                    </form>
+
+                    <!-- Cercador i filtre d'esquers -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="search"
+                               id="cerca-inici-cebos"
+                               placeholder="Cercar esquer..."
+                               class="input-campo py-1.5 text-xs flex-1 min-w-[140px]">
+                        <div class="inline-flex rounded-xl border border-carta-300 bg-carta-100 p-0.5" role="group" aria-label="Filtrar esquers per tipus">
+                            <button type="button" class="chip-opcio active border-0 px-2 py-1 text-[11px]" data-filtre-cebo-tipus="tots">Tots</button>
+                            <button type="button" class="chip-opcio border-0 px-2 py-1 text-[11px]" data-filtre-cebo-tipus="natural">Nat.</button>
+                            <button type="button" class="chip-opcio border-0 px-2 py-1 text-[11px]" data-filtre-cebo-tipus="artificial">Art.</button>
+                        </div>
+                    </div>
+
+                    <div id="llista-inici-cebos" class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+                        <p class="text-xs text-abis-400 italic">Carregant esquers...</p>
+                    </div>
+                </div>
+
+                <!-- Columna 2: Catàleg d'Espècies -->
+                <div class="lg:col-span-4 card-nautica card-accent-mar space-y-4">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200">
+                        <h2 class="font-serif text-xl font-semibold text-abis-900 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-mar-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/>
+                                <path d="M18 12v.5"/>
+                                <path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/>
+                            </svg>
+                            <span>Catàleg d'Espècies</span>
+                        </h2>
+                        <span id="inici-count-especies" class="px-2.5 py-0.5 rounded-full kpi-mar border text-mar-700 text-xs font-semibold tabular-nums">0</span>
+                    </div>
+
+                    <!-- Alta / Edició d'espècie -->
+                    <form id="form-inici-especie" class="space-y-2.5 p-3 rounded-xl bg-carta-100/90 border border-carta-300/80">
+                        <input type="hidden" id="inici-especie-edit-id" value="">
+                        <div id="banner-edit-inici-especie" class="hidden flex items-center justify-between gap-2 text-xs text-llauto-600 font-semibold">
+                            <span id="text-edit-inici-especie">Editant espècie</span>
+                            <button type="button" id="btn-cancel-inici-especie" class="underline hover:text-abis-900 cursor-pointer">Cancel·lar</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="text"
+                                   id="input-inici-especie-nom"
+                                   maxlength="60"
+                                   placeholder="Nom de l'espècie (ex: Déntol, Pagre...)"
+                                   class="input-campo bg-carta-50 py-2 text-sm flex-1"
+                                   required>
+                            <button type="submit" id="btn-submit-inici-especie" class="btn-secundario bg-mar-600 text-white border-mar-600 hover:bg-mar-500 py-2 px-3 shrink-0">
+                                + Afegir
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-abis-400">Edita noms locals o prepara les espècies abans de sortir a la mar.</p>
+                    </form>
+
+                    <!-- Cercador d'espècies -->
+                    <div>
+                        <input type="search"
+                               id="cerca-inici-especies"
+                               placeholder="Cercar espècie..."
+                               class="input-campo py-1.5 text-xs">
+                    </div>
+
+                    <div id="llista-inici-especies" class="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+                        <p class="text-xs text-abis-400 italic">Carregant espècies...</p>
+                    </div>
+                </div>
+
+                <!-- Columna 3: Activitat recent i Marques destacades -->
+                <div class="lg:col-span-4 space-y-5">
+                    <div class="card-nautica card-accent-llauto space-y-3">
+                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200">
+                            <h2 class="font-serif text-xl font-semibold text-abis-900 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-llauto-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <polyline points="12 7 12 12 15.5 14"/>
+                                </svg>
+                                <span>Últimes tirades</span>
+                            </h2>
+                            <button type="button" id="btn-inici-veure-bitacora" class="text-xs font-medium text-mar-700 hover:underline cursor-pointer">
+                                Veure bitàcora →
+                            </button>
+                        </div>
+                        <div id="inici-ultimes-tirades" class="space-y-2.5">
+                            <p class="text-xs text-abis-400 italic">Carregant activitat recent...</p>
+                        </div>
+                    </div>
+
+                    <div class="card-nautica card-accent-boia space-y-3">
+                        <div class="flex items-center justify-between gap-2 pb-3 border-b border-carta-200">
+                            <h2 class="font-serif text-xl font-semibold text-abis-900 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-boia-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                                    <circle cx="12" cy="10" r="3"/>
+                                </svg>
+                                <span>Marques de sonda</span>
+                            </h2>
+                            <button type="button" id="btn-inici-veure-punts" class="text-xs font-medium text-mar-700 hover:underline cursor-pointer">
+                                Obrir mapa →
+                            </button>
+                        </div>
+                        <div id="inici-llista-punts" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                            <p class="text-xs text-abis-400 italic">Carregant marques...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <!-- ======================================================= -->
         <!-- SECCIÓ 1: REGISTRE DE CAPTURA / TIRADA                  -->
@@ -532,32 +729,15 @@
                         </div>
                     </div>
 
-                    <!-- Gestor de catàlegs d'escriptori (Esquers i Espècies) -->
-                    <div class="card-nautica card-accent-posidonia space-y-3">
-                        <div class="flex items-center justify-between pb-3 border-b border-carta-200">
-                            <h2 class="font-serif text-lg font-semibold text-abis-900">Gestor de catàlegs</h2>
-                            <div class="inline-flex rounded-xl border border-carta-300 bg-carta-100 p-0.5" role="group" aria-label="Catàleg a gestionar">
-                                <button type="button" class="chip-opcio active border-0 px-2.5 py-1 text-[11px]" data-cataleg-tab="cebos">Esquers</button>
-                                <button type="button" class="chip-opcio border-0 px-2.5 py-1 text-[11px]" data-cataleg-tab="especies">Espècies</button>
-                            </div>
+                    <!-- Accés ràpid als catàlegs complets de la pantalla Inici -->
+                    <div class="card-nautica card-accent-posidonia flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="font-serif text-base font-semibold text-abis-900">Catàlegs d'esquers i espècies</p>
+                            <p class="text-xs text-abis-500">Afegeix, edita o ordena catàlegs des del panell inicial.</p>
                         </div>
-
-                        <form id="form-desktop-cataleg" class="flex items-center gap-2">
-                            <input type="text"
-                                   id="input-desktop-cataleg"
-                                   maxlength="60"
-                                   placeholder="Nou esquer..."
-                                   class="input-campo py-2 text-xs flex-1">
-                            <label id="wrap-desktop-cebo-nat" class="inline-flex items-center gap-1.5 text-xs text-abis-700 whitespace-nowrap cursor-pointer select-none">
-                                <input type="checkbox" id="check-desktop-cebo-nat" class="w-3.5 h-3.5 rounded accent-mar-600" checked>
-                                <span>Nat.</span>
-                            </label>
-                            <button type="submit" class="btn-secundario bg-mar-600 text-white border-mar-600 hover:bg-mar-500 py-2 shrink-0">
-                                + Afegir
-                            </button>
-                        </form>
-
-                        <div id="desktop-llista-cataleg" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pt-1"></div>
+                        <button type="button" id="btn-captura-anar-inici" class="btn-secundario bg-carta-50 whitespace-nowrap shrink-0">
+                            Anar a Inici →
+                        </button>
                     </div>
                 </aside>
             </div>

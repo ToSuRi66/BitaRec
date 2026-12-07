@@ -1,6 +1,6 @@
 # Roadmap i llista de TODO — BitaRec
 
-Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.4.1**).
+Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.4.2**).
 
 ---
 
@@ -40,7 +40,7 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 
 ### Experiència d'escriptori
 - [x] **Layout panoràmic per a escriptori (`lg:` / `xl:`):** interfície a amplada completa de monitor (`lg:max-w-none`) amb cinta superior nàutica, accents de color per targeta (`mar`, `llautó`, `posidònia`, `boia`) i funcions exclusives d'escriptori sense tocar el mòbil: formulari en 2 columnes + barra lateral d'últimes 5 tirades (*Copiar condicions* / *Editar*) + **Gestor de catàlegs** (*Esquers* i *Espècies*) a *Captura*; filtres laterals de vent/dates, selector **Targetes / Taula** (fins a 3 columnes) i **Exportar CSV** a *Bitàcora*; mapa panoràmic (`620–700px`) + llista/formulari al costat a *Punts*; i graella KPI/3 columnes de colors a *Stats*.
-- [ ] **Pantalla inicial dedicada d'escriptori («Inici — Estació de Terra»):** obrir l'escriptori directament en un panell inicial separat de *Captura* (mantenint *Captura* com a entrada principal en mòbil) amb KPIs, gestors complets i editables d'**Esquers** i **Espècies** en columnes separades, i resum d'activitat/punts.
+- [x] **Pantalla inicial dedicada d'escriptori («Inici — Estació de Terra»):** obre l'escriptori directament en un quadre de comandament separat de *Captura* (mantenint *Captura* com a entrada principal en mòbil) amb 5 KPIs clicables, accions ràpides, gestors complets i editables inline d'**Esquers** (amb cercador i filtre Natural/Artificial) i **Espècies** (amb cercador i comptador de captures), i columna d'*Últimes tirades* i *Marques de sonda*.
 
 ---
 
