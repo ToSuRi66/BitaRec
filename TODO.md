@@ -58,6 +58,30 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 
 ---
 
+## v1.6+ — Noves idees i evolució (roadmap futur)
+
+### Planificació i meteorologia marina
+- [ ] **Previsió marina a 3–5 dies (Estació de Terra):** widget a `Inici` (Open-Meteo Marine + Weather) amb vent, ratxes, altura/període d'onatge, temperatura de l'aigua i lluna per planificar la propera sortida.
+- [ ] **Temperatura de l'aigua i pressió atmosfèrica:** afegir `temp_aigua_c` i `pressio_hpa` autocompletats des d'Open-Meteo al botó «Omplir meteo» per detectar patrons d'activitat segons canvis de pressió i temperatura.
+- [ ] **Sortida/posta de sol i finestres solunars:** càlcul automàtic d'hores de llum i pics solunars segons la data i ubicació per planificar les millors franges.
+
+### Sortides, cartografia i plotter
+- [ ] **Sortides / Jornades agrupades:** agrupar diverses tirades dins una mateixa *Sortida* (port base, hora sortida/tornada, tripulació/companyia, resum i valoració de la jornada).
+- [ ] **Importar i exportar marques GPX / KML:** carregar i baixar punts de sonda compatibles directament amb plotters marins (Garmin, Lowrance, Raymarine, Simrad) o Google Earth.
+- [ ] **Mapa intel·ligent per espècie, temporada i distància:** filtrar o acolorir les marques de *Punts* segons espècie o època de l'any (ex. «on pica més la cantera a l'hivern?»), i mostrar distància en milles nàutiques des del port base.
+
+### Captures, normativa i equip
+- [ ] **Guia de talles mínimes legals (Balears / Mediterrani):** referència ràpida per espècie integrada a *Captura* i *Inici* (amb opció d'introduir cm i avisar automàticament si és `< Mínima`).
+- [ ] **Inventari d'equip i muntatges (*Armari de pesca*):** gestió a l'Estació de Terra de canyes, rodets, línies/trenats (diàmetre i data de canvi), jigs, potaeres, ploms, hams i aparells (*Volantí 3 hams*, *Jig 60g*, etc.), amb estat de manteniment (*A punt*, *Revisar*, *Estoc baix*) i vincle opcional a cada tirada per analitzar quin equip rendeix millor a *Stats*.
+- [ ] **Checklist pre-sortida a bord:** llista ràpida reutilitzable abans de salpar (gel, esquers, aparells preparats, bateries, documentació, aigua) per no oblidar res a port.
+
+### Dades, offline avançat i exportació
+- [ ] **Backup complet amb fotos (`.zip`):** empaquetar i restaurar en un sol arxiu tant el JSON de la base de dades com les imatges de `./volums/fotos`.
+- [ ] **Cua offline amb fotos pendents (*IndexedDB*):** permetre adjuntar fotos a alta mar sense cobertura i pujar-les automàticament juntament amb la tirada en recuperar connexió.
+- [ ] **Vista imprimible / PDF del Recap i la Bitàcora:** generar un quadern de temporada maquetat per imprimir o guardar com a record anual amb les millors fotos.
+
+---
+
 ## v2.0 — Fites majors (reservat, no abordar encara)
 
 - [ ] **Suport multiusuari:** autenticació d'usuaris (registre/inici de sessió), aïllament de punts de sonda, tirades, estadístiques i còpies per usuari (i opció de compartir marques o embarcacions si escau), amb migració neta de les dades existents cap al compte principal.
