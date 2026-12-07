@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS tiradas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     punto_id INT NOT NULL,
     cebo_id INT NOT NULL,
+    modalidad VARCHAR(30) NULL,
     fecha_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
     rumbo_grados SMALLINT UNSIGNED NULL,
     velocidad_nudos DECIMAL(3, 1) NULL,
@@ -45,6 +46,7 @@ CREATE TABLE IF NOT EXISTS tiradas (
     cielo_estado VARCHAR(30) NULL,
     peso_total_kg DECIMAL(5, 2) NULL,
     notas TEXT NULL,
+    foto_archivo VARCHAR(120) NULL,
     CONSTRAINT fk_tirada_punto FOREIGN KEY (punto_id)
         REFERENCES puntos(id) ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT fk_tirada_cebo FOREIGN KEY (cebo_id)

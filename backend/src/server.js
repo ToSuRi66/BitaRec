@@ -7,6 +7,7 @@ import backupRouter from './routes/backup.js';
 import cebosRouter from './routes/cebos.js';
 import especiesRouter from './routes/especies.js';
 import estadistiquesRouter from './routes/estadistiques.js';
+import fotosRouter from './routes/fotos.js';
 import meteoRouter from './routes/meteo.js';
 import puntosRouter from './routes/puntos.js';
 import tiradasRouter from './routes/tiradas.js';
@@ -54,6 +55,7 @@ app.use('/api/tiradas', tiradasRouter);
 app.use('/api/backup', backupRouter);
 app.use('/api/meteo', meteoRouter);
 app.use('/api/estadistiques', estadistiquesRouter);
+app.use('/api/fotos', fotosRouter);
 
 // Resposta JSON clara per a rutes /api no existents
 app.use('/api', (_req, res) => {

@@ -52,6 +52,16 @@ const MIGRATIONS = [
                 MODIFY COLUMN altura_fondo SET('Fondo', 'Medio fondo') NOT NULL DEFAULT 'Fondo'`,
         ],
     },
+    {
+        id: '006_tiradas_modalidad_foto',
+        description: 'Afegeix modalidad (tècnica de pesca) i foto_archivo opcionals a la taula tiradas',
+        statements: [
+            `ALTER TABLE tiradas
+                ADD COLUMN IF NOT EXISTS modalidad VARCHAR(30) NULL AFTER cebo_id`,
+            `ALTER TABLE tiradas
+                ADD COLUMN IF NOT EXISTS foto_archivo VARCHAR(120) NULL AFTER notas`,
+        ],
+    },
 ];
 
 export async function runMigrations() {

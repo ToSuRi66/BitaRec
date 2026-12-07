@@ -40,7 +40,7 @@
 
     <!-- Barra de navegació superior (2 files compactes en mòbil, 1 fila panoràmica en escriptori) -->
     <header class="sticky top-0 z-30 bg-carta-50/95 backdrop-blur-sm border-b border-carta-300/80">
-        <div class="hidden lg:block h-1 w-full ribbon-nautica"></div>
+        <div class="h-1 w-full ribbon-nautica"></div>
         <div class="max-w-3xl lg:max-w-none mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-2.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
             <div class="flex items-center justify-between gap-2">
                 <button type="button" id="brand-home-btn" class="flex items-center gap-2.5 sm:gap-3 group text-left cursor-pointer min-w-0">
@@ -438,6 +438,7 @@
                                 name="fecha_hora"
                                 class="input-campo tabular-nums"
                         >
+                        <div id="badge-fase-lunar" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-mar-50/80 border border-mar-200/80 text-xs text-mar-700 font-medium"></div>
                     </div>
 
                     <!-- Catàleg d'esquers -->
@@ -469,6 +470,20 @@
                                 >
                                 <span>És esquer natural?</span>
                             </label>
+                        </div>
+                    </div>
+
+                    <!-- Modalitat / tècnica de pesca (opcional) -->
+                    <div>
+                        <span class="label-campo">Modalitat / tècnica <span class="text-[11px] font-normal text-abis-400">(opcional)</span></span>
+                        <input type="hidden" id="modalidad" name="modalidad" value="">
+                        <div id="grup-modalitat" class="grid grid-cols-3 gap-1.5" role="group" aria-label="Modalitat de pesca">
+                            <button type="button" class="chip-opcio text-center" data-modalitat="Fondeig">Fondeig</button>
+                            <button type="button" class="chip-opcio text-center" data-modalitat="Deriva">Deriva</button>
+                            <button type="button" class="chip-opcio text-center" data-modalitat="Jigging">Jigging</button>
+                            <button type="button" class="chip-opcio text-center" data-modalitat="Curricà">Curricà</button>
+                            <button type="button" class="chip-opcio text-center" data-modalitat="Calamar">Calamar</button>
+                            <button type="button" class="chip-opcio text-center" data-modalitat="Spinning">Spinning</button>
                         </div>
                     </div>
                 </div>
@@ -684,6 +699,41 @@
                     <!-- Espècies afegides a aquesta tirada -->
                     <div id="llista-especies-tirada" class="hidden space-y-2 pt-1"></div>
 
+                    <!-- Pes total i Foto de la captura (opcionals) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                        <div>
+                            <label for="peso-total-kg" class="label-campo">Pes total (kg) <span class="text-[11px] font-normal text-abis-400">(opcional)</span></label>
+                            <input type="number"
+                                   step="0.05"
+                                   min="0"
+                                   max="999.99"
+                                   id="peso-total-kg"
+                                   name="peso_total_kg"
+                                   inputmode="decimal"
+                                   placeholder="Ex: 1.85"
+                                   class="input-campo tabular-nums">
+                        </div>
+
+                        <div>
+                            <label for="input-foto-captura" class="label-campo">Foto de captura <span class="text-[11px] font-normal text-abis-400">(comprimida)</span></label>
+                            <input type="hidden" id="foto-archivo" name="foto_archivo" value="">
+                            <input type="file"
+                                   id="input-foto-captura"
+                                   accept="image/*"
+                                   class="block w-full text-xs text-abis-700 file:mr-2.5 file:py-2 file:px-3 file:rounded-xl file:border file:border-carta-300 file:bg-carta-100 file:text-xs file:font-semibold file:text-abis-700 hover:file:bg-mar-50 file:cursor-pointer cursor-pointer">
+                            <p id="estat-foto-captura" class="hidden text-[11px] text-abis-500 mt-1"></p>
+                            <div id="preview-foto-captura" class="hidden mt-2 flex items-center gap-3 p-2 rounded-xl bg-carta-100 border border-carta-300/80">
+                                <img id="img-preview-foto" src="" alt="Previsualització de captura" class="foto-captura-img w-14 h-14 rounded-lg object-cover border border-carta-300 shrink-0">
+                                <div class="min-w-0 flex-1">
+                                    <p id="info-preview-foto" class="text-xs font-medium text-abis-700 truncate">Foto preparada</p>
+                                    <button type="button" id="btn-treure-foto" class="text-xs text-boia-700 hover:underline mt-0.5 cursor-pointer">
+                                        Treure foto
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Notes de quadern -->
                     <div class="pt-1">
                         <label for="notas" class="label-campo">Notes ràpides</label>
@@ -791,6 +841,18 @@
                             <label for="filtre-especie" class="label-campo">Espècie</label>
                             <select id="filtre-especie" class="input-campo">
                                 <option value="">Totes les espècies</option>
+                            </select>
+                        </div>
+                        <div class="min-w-0">
+                            <label for="filtre-modalitat" class="label-campo">Modalitat</label>
+                            <select id="filtre-modalitat" class="input-campo">
+                                <option value="">Totes les modalitats</option>
+                                <option value="Fondeig">Fondeig</option>
+                                <option value="Deriva">Deriva</option>
+                                <option value="Jigging">Jigging</option>
+                                <option value="Curricà">Curricà</option>
+                                <option value="Calamar">Calamar</option>
+                                <option value="Spinning">Spinning</option>
                             </select>
                         </div>
                         <!-- Filtres avançats visibles en escriptori -->
@@ -1033,17 +1095,34 @@
         </section>
 
         <!-- ======================================================= -->
-        <!-- SECCIÓ 4: ESTADÍSTIQUES I PATRONS DE PESCA              -->
+        <!-- SECCIÓ 4: ESTADÍSTIQUES I RECAP DE TEMPORADA            -->
         <!-- ======================================================= -->
         <section id="sec-estadistiques" class="seccion hidden space-y-6">
-            <div>
-                <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Anàlisi de la bitàcora</p>
-                <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Estadístiques</h1>
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs uppercase tracking-[0.2em] text-mar-600 font-semibold mb-1">Anàlisi i balanç de la bitàcora</p>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-abis-900">Estadístiques i Recap</h1>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex rounded-xl border border-carta-300 bg-carta-50 p-0.5" role="group" aria-label="Vista d'estadístiques">
+                        <button type="button" class="chip-opcio active border-0 px-3 py-1.5 text-xs" data-stats-mode="stats">Estadístiques</button>
+                        <button type="button" class="chip-opcio border-0 px-3 py-1.5 text-xs" data-stats-mode="recap">Recap temporada</button>
+                    </div>
+                    <select id="select-recap-any" class="hidden input-campo py-1.5 px-3 text-xs w-auto tabular-nums" aria-label="Any del Recap">
+                        <option value="tots">Totes les temporades</option>
+                    </select>
+                </div>
             </div>
 
             <div id="contingut-estadistiques" class="space-y-5">
                 <div class="card-nautica">
                     <p class="text-sm text-abis-400 italic">Carregant estadístiques...</p>
+                </div>
+            </div>
+
+            <div id="contingut-recap" class="hidden space-y-5">
+                <div class="card-nautica">
+                    <p class="text-sm text-abis-400 italic">Preparant el teu Recap mariner...</p>
                 </div>
             </div>
         </section>
@@ -1128,6 +1207,28 @@
                         </button>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Lightbox per visualitzar fotos de captures en gran -->
+    <div id="modal-foto"
+         class="hidden fixed inset-0 z-50 bg-abis-900/80 backdrop-blur-sm flex items-center justify-center p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Foto de la captura">
+        <div class="card-nautica w-full max-w-3xl space-y-3 shadow-2xl max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between gap-3">
+                <p id="caption-modal-foto" class="text-sm font-medium text-abis-900 truncate"></p>
+                <button type="button" id="btn-tancar-modal-foto" class="btn-secundario px-2.5 py-1.5 shrink-0" aria-label="Tancar foto">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="overflow-hidden rounded-xl bg-carta-100 border border-carta-300 flex items-center justify-center">
+                <img id="img-modal-foto" src="" alt="Foto de captura ampliada" class="foto-captura-img max-h-[75vh] w-auto object-contain">
             </div>
         </div>
     </div>

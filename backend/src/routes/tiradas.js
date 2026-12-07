@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { calcularFaseLunar } from '../utils/luna.js';
 import {
     VALID_ACTIVIDADES,
     VALID_ALTURAS,
@@ -10,6 +11,7 @@ import {
     parseOptionalString,
     parsePositiveInt,
 } from '../utils/validation.js';
+import { deletePhotoFileSafe, isValidPhotoFilename } from './fotos.js';
 
 const router = Router();
 
@@ -24,7 +26,9 @@ function formatTirada(row, especies = []) {
         cebo_id: row.cebo_id,
         cebo_nombre: row.cebo_nombre,
         cebo_es_natural: Boolean(row.cebo_es_natural),
+        modalidad: row.modalidad ?? null,
         fecha_hora: row.fecha_hora,
+        fase_lunar: calcularFaseLunar(row.fecha_hora),
         rumbo_grados: row.rumbo_grados === null ? null : Number(row.rumbo_grados),
         velocidad_nudos: row.velocidad_nudos === null ? null : Number(row.velocidad_nudos),
         viento_dir: row.viento_dir,
@@ -34,6 +38,8 @@ function formatTirada(row, especies = []) {
         cielo_estado: row.cielo_estado ?? null,
         peso_total_kg: row.peso_total_kg === null ? null : Number(row.peso_total_kg),
         notas: row.notas,
+        foto_archivo: row.foto_archivo ?? null,
+        foto_url: row.foto_archivo ? `/api/fotos/${row.foto_archivo}` : null,
         especies,
     };
 }
@@ -135,6 +141,9 @@ function validateTiradaPayload(body) {
     const ceboId = parsePositiveInt(body?.cebo_id);
     if (!ceboId) return { error: 'cebo_id: ha de ser un ID vàlid' };
 
+    const modalidad = parseOptionalString(body?.modalidad, 30);
+    if (!modalidad.ok) return { error: `modalidad: ${modalidad.error}` };
+
     const fechaHora = parseOptionalDateTime(body?.fecha_hora);
     if (!fechaHora.ok) return { error: `fecha_hora: ${fechaHora.error}` };
 
@@ -165,6 +174,12 @@ function validateTiradaPayload(body) {
     const notas = parseOptionalString(body?.notas, 2000);
     if (!notas.ok) return { error: `notas: ${notas.error}` };
 
+    const fotoRaw = parseOptionalString(body?.foto_archivo, 120);
+    if (!fotoRaw.ok) return { error: `foto_archivo: ${fotoRaw.error}` };
+    if (fotoRaw.value !== null && !isValidPhotoFilename(fotoRaw.value)) {
+        return { error: 'foto_archivo: nom de fitxer de foto no vàlid' };
+    }
+
     const especies = normalizeEspeciesPayload(body);
     if (especies.error) return { error: especies.error };
 
@@ -172,6 +187,7 @@ function validateTiradaPayload(body) {
         data: {
             punto_id: puntoId,
             cebo_id: ceboId,
+            modalidad: modalidad.value,
             fecha_hora: fechaHora.value,
             rumbo_grados: rumbo.value,
             velocidad_nudos: velocidad.value,
@@ -182,6 +198,7 @@ function validateTiradaPayload(body) {
             cielo_estado: cieloEstado.value,
             peso_total_kg: pesoTotal.value,
             notas: notas.value,
+            foto_archivo: fotoRaw.value,
             especies: especies.data,
         },
     };
@@ -264,6 +281,11 @@ router.get('/', async (req, res) => {
         params.push(especieId);
     }
 
+    if (req.query.modalidad !== undefined && String(req.query.modalidad).trim() !== '') {
+        conditions.push('t.modalidad = ?');
+        params.push(String(req.query.modalidad).trim().slice(0, 30));
+    }
+
     let limit = 100;
     if (req.query.limit !== undefined) {
         const parsedLimit = parsePositiveInt(req.query.limit);
@@ -323,13 +345,14 @@ router.post('/', async (req, res) => {
 
         const [result] = await conn.query(
             `INSERT INTO tiradas (
-                punto_id, cebo_id, fecha_hora, rumbo_grados, velocidad_nudos,
+                punto_id, cebo_id, modalidad, fecha_hora, rumbo_grados, velocidad_nudos,
                 viento_dir, viento_nudos, mar_estado, marea_estado,
-                cielo_estado, peso_total_kg, notas
-            ) VALUES (?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                cielo_estado, peso_total_kg, notas, foto_archivo
+            ) VALUES (?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 data.punto_id,
                 data.cebo_id,
+                data.modalidad,
                 data.fecha_hora,
                 data.rumbo_grados,
                 data.velocidad_nudos,
@@ -340,6 +363,7 @@ router.post('/', async (req, res) => {
                 data.cielo_estado,
                 data.peso_total_kg,
                 data.notas,
+                data.foto_archivo,
             ]
         );
 
@@ -376,19 +400,28 @@ router.put('/:id', async (req, res) => {
     if (error) return res.status(400).json({ error });
 
     const conn = await pool.getConnection();
+    let oldFoto = null;
     try {
         await conn.beginTransaction();
 
-        const [result] = await conn.query(
+        const [existingRows] = await conn.query('SELECT foto_archivo FROM tiradas WHERE id = ?', [id]);
+        if (existingRows.length === 0) {
+            await conn.rollback();
+            return res.status(404).json({ error: 'Tirada no trobada' });
+        }
+        oldFoto = existingRows[0].foto_archivo || null;
+
+        await conn.query(
             `UPDATE tiradas
-             SET punto_id = ?, cebo_id = ?, fecha_hora = COALESCE(?, fecha_hora),
+             SET punto_id = ?, cebo_id = ?, modalidad = ?, fecha_hora = COALESCE(?, fecha_hora),
                  rumbo_grados = ?, velocidad_nudos = ?,
                  viento_dir = ?, viento_nudos = ?, mar_estado = ?, marea_estado = ?,
-                 cielo_estado = ?, peso_total_kg = ?, notas = ?
+                 cielo_estado = ?, peso_total_kg = ?, notas = ?, foto_archivo = ?
              WHERE id = ?`,
             [
                 data.punto_id,
                 data.cebo_id,
+                data.modalidad,
                 data.fecha_hora,
                 data.rumbo_grados,
                 data.velocidad_nudos,
@@ -399,14 +432,10 @@ router.put('/:id', async (req, res) => {
                 data.cielo_estado,
                 data.peso_total_kg,
                 data.notas,
+                data.foto_archivo,
                 id,
             ]
         );
-
-        if (result.affectedRows === 0) {
-            await conn.rollback();
-            return res.status(404).json({ error: 'Tirada no trobada' });
-        }
 
         await conn.query('DELETE FROM tirada_especies WHERE tirada_id = ?', [id]);
 
@@ -419,6 +448,10 @@ router.put('/:id', async (req, res) => {
         }
 
         await conn.commit();
+
+        if (oldFoto && oldFoto !== data.foto_archivo) {
+            await deletePhotoFileSafe(oldFoto);
+        }
 
         const updated = await fetchTiradaById(pool, id);
         return res.json(updated);
@@ -438,8 +471,13 @@ router.delete('/:id', async (req, res) => {
     if (!id) return res.status(400).json({ error: 'ID de tirada no vàlid' });
 
     try {
-        const [result] = await pool.query('DELETE FROM tiradas WHERE id = ?', [id]);
-        if (result.affectedRows === 0) return res.status(404).json({ error: 'Tirada no trobada' });
+        const [existing] = await pool.query('SELECT foto_archivo FROM tiradas WHERE id = ?', [id]);
+        if (existing.length === 0) return res.status(404).json({ error: 'Tirada no trobada' });
+
+        await pool.query('DELETE FROM tiradas WHERE id = ?', [id]);
+        if (existing[0].foto_archivo) {
+            await deletePhotoFileSafe(existing[0].foto_archivo);
+        }
         return res.json({ ok: true, id });
     } catch (error) {
         return handleDbError(res, error);

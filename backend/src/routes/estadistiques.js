@@ -1,8 +1,24 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { calcularFaseLunar } from '../utils/luna.js';
 import { VALID_ALTURAS, VALID_TALLAS, handleDbError, parsePositiveInt } from '../utils/validation.js';
 
 const router = Router();
+
+const MESOS_CA = [
+    'Gener',
+    'Febrer',
+    'Març',
+    'Abril',
+    'Maig',
+    'Juny',
+    'Juliol',
+    'Agost',
+    'Setembre',
+    'Octubre',
+    'Novembre',
+    'Desembre',
+];
 
 const FRANJA_SQL = `
     CASE
@@ -15,11 +31,24 @@ const FRANJA_SQL = `
     END
 `;
 
+function calcularFranjaJs(dateInput) {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return 'Nit';
+    const mins = d.getHours() * 60 + d.getMinutes();
+    if (mins >= 330 && mins < 510) return 'Alba';
+    if (mins >= 510 && mins < 780) return 'Matí';
+    if (mins >= 780 && mins < 990) return 'Migdia';
+    if (mins >= 990 && mins < 1170) return 'Horabaixa';
+    if (mins >= 1170 && mins < 1290) return 'Posta';
+    return 'Nit';
+}
+
 // ESTADÍSTIQUES GLOBALS — GET /api/estadistiques
 router.get('/', async (_req, res) => {
     try {
         const [
             [resumRows],
+            [pesRows],
             [puntsCountRows],
             [topPunts],
             [topEspecies],
@@ -30,6 +59,8 @@ router.get('/', async (_req, res) => {
             [perMarea],
             [perVent],
             [perCel],
+            [perModalitat],
+            [tiradesLlunaRows],
         ] = await Promise.all([
             pool.query(`
                 SELECT
@@ -40,6 +71,7 @@ router.get('/', async (_req, res) => {
                 FROM tiradas t
                 LEFT JOIN tirada_especies te ON te.tirada_id = t.id
             `),
+            pool.query('SELECT COALESCE(SUM(peso_total_kg), 0) AS pes_total_kg FROM tiradas'),
             pool.query('SELECT COUNT(*) AS total_punts FROM puntos'),
             pool.query(`
                 SELECT
@@ -132,6 +164,24 @@ router.get('/', async (_req, res) => {
                 GROUP BY t.cielo_estado
                 ORDER BY captures DESC, tirades DESC
             `),
+            pool.query(`
+                SELECT
+                    t.modalidad AS modalitat,
+                    COUNT(DISTINCT t.id) AS tirades,
+                    COUNT(te.especie_id) AS captures
+                FROM tiradas t
+                LEFT JOIN tirada_especies te ON te.tirada_id = t.id
+                WHERE t.modalidad IS NOT NULL AND t.modalidad <> ''
+                GROUP BY t.modalidad
+                ORDER BY captures DESC, tirades DESC
+            `),
+            pool.query(`
+                SELECT
+                    t.id, t.fecha_hora, COUNT(te.especie_id) AS captures
+                FROM tiradas t
+                LEFT JOIN tirada_especies te ON te.tirada_id = t.id
+                GROUP BY t.id
+            `),
         ]);
 
         const r = resumRows[0] || {};
@@ -172,12 +222,26 @@ router.get('/', async (_req, res) => {
             .filter((item) => item.total > 0)
             .sort((a, b) => b.total - a.total);
 
+        const llunaMap = new Map();
+        for (const row of tiradesLlunaRows) {
+            const lluna = calcularFaseLunar(row.fecha_hora);
+            if (!lluna) continue;
+            const prev = llunaMap.get(lluna.nom) || { nom: lluna.nom, emoji: lluna.emoji, tirades: 0, captures: 0 };
+            prev.tirades += 1;
+            prev.captures += Number(row.captures || 0);
+            llunaMap.set(lluna.nom, prev);
+        }
+        const perLluna = Array.from(llunaMap.values()).sort(
+            (a, b) => b.captures - a.captures || b.tirades - a.tirades
+        );
+
         return res.json({
             resum: {
                 total_tirades: Number(r.total_tirades || 0),
                 total_punts: Number(puntsCountRows[0]?.total_punts || 0),
                 dies_pesca: Number(r.dies_pesca || 0),
                 total_captures: totalCaptures,
+                pes_total_kg: Number(Number(pesRows[0]?.pes_total_kg || 0).toFixed(2)),
                 total_sota_minima: totalSotaMinima,
                 percent_sota_minima: totalCaptures > 0 ? Math.round((totalSotaMinima / totalCaptures) * 100) : 0,
             },
@@ -222,6 +286,220 @@ router.get('/', async (_req, res) => {
                 tirades: Number(c.tirades || 0),
                 captures: Number(c.captures || 0),
             })),
+            per_modalitat: perModalitat.map((m) => ({
+                modalitat: m.modalitat,
+                tirades: Number(m.tirades || 0),
+                captures: Number(m.captures || 0),
+            })),
+            per_lluna: perLluna,
+        });
+    } catch (error) {
+        return handleDbError(res, error);
+    }
+});
+
+// RECAP DE TEMPORADA / ANUAL — GET /api/estadistiques/recap?any=2026 (o ?any=tots)
+router.get('/recap', async (req, res) => {
+    const anyParam = req.query.any !== undefined ? String(req.query.any).trim() : 'tots';
+    let anyFilter = null;
+    if (anyParam && anyParam.toLowerCase() !== 'tots') {
+        const parsedAny = Number(anyParam);
+        if (!Number.isInteger(parsedAny) || parsedAny < 2000 || parsedAny > 2100) {
+            return res.status(400).json({ error: 'Paràmetre any no vàlid' });
+        }
+        anyFilter = parsedAny;
+    }
+
+    try {
+        const [[anysRows], [tiradesRows]] = await Promise.all([
+            pool.query('SELECT DISTINCT YEAR(fecha_hora) AS any_num FROM tiradas ORDER BY any_num DESC'),
+            pool.query(
+                `SELECT t.id, t.punto_id, p.numero_sonda, p.nombre AS punto_nombre,
+                        t.cebo_id, c.nombre AS cebo_nombre, c.es_natural AS cebo_es_natural,
+                        t.modalidad, t.fecha_hora, t.peso_total_kg, t.foto_archivo
+                 FROM tiradas t
+                 INNER JOIN puntos p ON p.id = t.punto_id
+                 INNER JOIN cebos c ON c.id = t.cebo_id
+                 ${anyFilter ? 'WHERE YEAR(t.fecha_hora) = ?' : ''}
+                 ORDER BY t.fecha_hora DESC, t.id DESC`,
+                anyFilter ? [anyFilter] : []
+            ),
+        ]);
+
+        const anysDisponibles = anysRows.map((r) => Number(r.any_num)).filter(Number.isFinite);
+        const tiradaIds = tiradesRows.map((t) => t.id);
+
+        let teRows = [];
+        if (tiradaIds.length > 0) {
+            const placeholders = tiradaIds.map(() => '?').join(', ');
+            const [rows] = await pool.query(
+                `SELECT te.tirada_id, te.especie_id, e.nombre AS especie_nombre, te.talla
+                 FROM tirada_especies te
+                 INNER JOIN especies e ON e.id = te.especie_id
+                 WHERE te.tirada_id IN (${placeholders})`,
+                tiradaIds
+            );
+            teRows = rows;
+        }
+
+        const especiesPerTirada = new Map();
+        const especieCounts = new Map();
+        let totalCaptures = 0;
+        let totalSotaMinima = 0;
+
+        for (const te of teRows) {
+            totalCaptures += 1;
+            const tallas = te.talla ? String(te.talla).split(',').map((s) => s.trim()) : [];
+            if (tallas.includes('Inferior minima')) totalSotaMinima += 1;
+
+            if (!especiesPerTirada.has(te.tirada_id)) especiesPerTirada.set(te.tirada_id, []);
+            especiesPerTirada.get(te.tirada_id).push(te.especie_nombre);
+
+            const prev = especieCounts.get(te.especie_id) || {
+                id: te.especie_id,
+                nombre: te.especie_nombre,
+                vegades: 0,
+            };
+            prev.vegades += 1;
+            especieCounts.set(te.especie_id, prev);
+        }
+
+        const diesSet = new Set();
+        const puntsMap = new Map();
+        const esquersMap = new Map();
+        const modalitatsMap = new Map();
+        const llunesMap = new Map();
+        const mesosMap = new Map();
+        const frangesMap = new Map();
+        const diesMap = new Map();
+        const fotos = [];
+        let pesTotalKg = 0;
+
+        for (const t of tiradesRows) {
+            const caps = (especiesPerTirada.get(t.id) || []).length;
+            const pes = t.peso_total_kg !== null ? Number(t.peso_total_kg) : 0;
+            pesTotalKg += pes;
+
+            const d = new Date(t.fecha_hora);
+            const diaIso = !Number.isNaN(d.getTime())
+                ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+                : null;
+            if (diaIso) {
+                diesSet.add(diaIso);
+                const prevDia = diesMap.get(diaIso) || { data: diaIso, tirades: 0, captures: 0, pes_kg: 0 };
+                prevDia.tirades += 1;
+                prevDia.captures += caps;
+                prevDia.pes_kg = Number((prevDia.pes_kg + pes).toFixed(2));
+                diesMap.set(diaIso, prevDia);
+            }
+
+            if (!Number.isNaN(d.getTime())) {
+                const mesIdx = d.getMonth();
+                const prevMes = mesosMap.get(mesIdx) || {
+                    mes: mesIdx + 1,
+                    nom_mes: MESOS_CA[mesIdx],
+                    tirades: 0,
+                    captures: 0,
+                };
+                prevMes.tirades += 1;
+                prevMes.captures += caps;
+                mesosMap.set(mesIdx, prevMes);
+            }
+
+            const franja = calcularFranjaJs(t.fecha_hora);
+            const prevFranja = frangesMap.get(franja) || { franja, tirades: 0, captures: 0 };
+            prevFranja.tirades += 1;
+            prevFranja.captures += caps;
+            frangesMap.set(franja, prevFranja);
+
+            const prevPunt = puntsMap.get(t.punto_id) || {
+                id: t.punto_id,
+                numero_sonda: t.numero_sonda,
+                nombre: t.punto_nombre || null,
+                tirades: 0,
+                captures: 0,
+            };
+            prevPunt.tirades += 1;
+            prevPunt.captures += caps;
+            puntsMap.set(t.punto_id, prevPunt);
+
+            const prevEsquer = esquersMap.get(t.cebo_id) || {
+                id: t.cebo_id,
+                nombre: t.cebo_nombre,
+                es_natural: Boolean(t.cebo_es_natural),
+                tirades: 0,
+                captures: 0,
+            };
+            prevEsquer.tirades += 1;
+            prevEsquer.captures += caps;
+            esquersMap.set(t.cebo_id, prevEsquer);
+
+            if (t.modalidad) {
+                const prevMod = modalitatsMap.get(t.modalidad) || {
+                    modalitat: t.modalidad,
+                    tirades: 0,
+                    captures: 0,
+                };
+                prevMod.tirades += 1;
+                prevMod.captures += caps;
+                modalitatsMap.set(t.modalidad, prevMod);
+            }
+
+            const lluna = calcularFaseLunar(t.fecha_hora);
+            if (lluna) {
+                const prevLluna = llunesMap.get(lluna.nom) || {
+                    nom: lluna.nom,
+                    emoji: lluna.emoji,
+                    tirades: 0,
+                    captures: 0,
+                };
+                prevLluna.tirades += 1;
+                prevLluna.captures += caps;
+                llunesMap.set(lluna.nom, prevLluna);
+            }
+
+            if (t.foto_archivo && fotos.length < 8) {
+                fotos.push({
+                    url: `/api/fotos/${t.foto_archivo}`,
+                    numero_sonda: t.numero_sonda,
+                    punto_nombre: t.punto_nombre || null,
+                    fecha_hora: t.fecha_hora,
+                    especies: especiesPerTirada.get(t.id) || [],
+                });
+            }
+        }
+
+        const topByCaptures = (map) =>
+            Array.from(map.values()).sort((a, b) => b.captures - a.captures || b.tirades - a.tirades)[0] || null;
+
+        const especieReina =
+            Array.from(especieCounts.values()).sort((a, b) => b.vegades - a.vegades || a.nombre.localeCompare(b.nombre))[0] ||
+            null;
+
+        return res.json({
+            any_seleccionat: anyFilter ?? 'tots',
+            anys_disponibles: anysDisponibles,
+            resum: {
+                total_tirades: tiradesRows.length,
+                dies_pesca: diesSet.size,
+                total_captures: totalCaptures,
+                pes_total_kg: Number(pesTotalKg.toFixed(2)),
+                punts_visitats: puntsMap.size,
+                especies_diferents: especieCounts.size,
+                percent_sota_minima: totalCaptures > 0 ? Math.round((totalSotaMinima / totalCaptures) * 100) : 0,
+                total_fotos: tiradesRows.filter((t) => Boolean(t.foto_archivo)).length,
+            },
+            destacats: {
+                punt_estrella: topByCaptures(puntsMap),
+                especie_reina: especieReina,
+                esquer_guanyador: topByCaptures(esquersMap),
+                millor_modalitat: topByCaptures(modalitatsMap),
+                millor_lluna: topByCaptures(llunesMap),
+                millor_mes: topByCaptures(mesosMap),
+                millor_franja: topByCaptures(frangesMap),
+                millor_dia: topByCaptures(diesMap),
+            },
+            fotos,
         });
     } catch (error) {
         return handleDbError(res, error);
@@ -290,31 +568,6 @@ router.get('/punt/:id', async (req, res) => {
         }
 
         const p = puntRows[0];
-        const tallaCounts = new Map(VALID_TALLAS.map((t) => [t, 0]));
-        const columnaCounts = new Map(VALID_ALTURAS.map((a) => [a, 0]));
-
-        for (const row of tallaColumnaRows) {
-            const tallas = row.talla ? String(row.talla).split(',').map((s) => s.trim()).filter(Boolean) : [];
-            for (const t of tallas) {
-                if (tallaCounts.has(t)) tallaCounts.set(t, tallaCounts.get(t) + 1);
-            }
-            const altures = row.altura_fondo
-                ? String(row.altura_fondo).split(',').map((s) => s.trim()).filter(Boolean)
-                : [];
-            for (const a of altures) {
-                if (columnaCounts.has(a)) columnaCounts.set(a, columnaCounts.get(a) + 1);
-            }
-        }
-
-        const perTalla = VALID_TALLAS
-            .map((t) => ({ talla: t, total: tallaCounts.get(t) || 0 }))
-            .filter((item) => item.total > 0);
-
-        const perColumna = VALID_ALTURAS
-            .map((a) => ({ columna: a, total: columnaCounts.get(a) || 0 }))
-            .filter((item) => item.total > 0)
-            .sort((a, b) => b.total - a.total);
-
         return res.json({
             punt: {
                 ...p,

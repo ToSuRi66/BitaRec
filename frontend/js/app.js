@@ -86,6 +86,8 @@ let totesLesTirades = [];
 let filtreIniciCeboTipus = 'tots';
 let cercaIniciCebos = '';
 let cercaIniciEspecies = '';
+let statsModeActiu = 'stats';
+let fotoPujant = false;
 
 // Estat del mapa Leaflet
 let mapaPunts = null;
@@ -154,6 +156,46 @@ function momentDelDia(isoString) {
     if (mins >= 990 && mins < 1170) return 'Horabaixa'; // 16:30 - 19:29
     if (mins >= 1170 && mins < 1290) return 'Posta';    // 19:30 - 21:29
     return 'Nit';                                       // 21:30 - 05:29
+}
+
+const FASES_LUNARS_CA = [
+    { nom: 'Lluna nova', emoji: '🌑' },
+    { nom: 'Creixent', emoji: '🌒' },
+    { nom: 'Quart creixent', emoji: '🌓' },
+    { nom: 'Gibosa creixent', emoji: '🌔' },
+    { nom: 'Lluna plena', emoji: '🌕' },
+    { nom: 'Gibosa minvant', emoji: '🌖' },
+    { nom: 'Quart minvant', emoji: '🌗' },
+    { nom: 'Minvant', emoji: '🌘' },
+];
+
+function calcularFaseLunarLocal(dateInput) {
+    if (!dateInput) return null;
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return null;
+
+    const SYNODIC_MONTH = 29.53058867;
+    const KNOWN_NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14, 0);
+    const diffDays = (d.getTime() - KNOWN_NEW_MOON_MS) / 86400000;
+    const age = ((diffDays % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
+    const fraction = age / SYNODIC_MONTH;
+    const iluminacio = Math.round(((1 - Math.cos(2 * Math.PI * fraction)) / 2) * 100);
+    const idx = Math.floor(((age + SYNODIC_MONTH / 16) % SYNODIC_MONTH) / (SYNODIC_MONTH / 8)) % 8;
+    const f = FASES_LUNARS_CA[idx];
+    return { nom: f.nom, emoji: f.emoji, iluminacio };
+}
+
+function actualitzarBadgeFaseLunar() {
+    const badge = document.getElementById('badge-fase-lunar');
+    const input = document.getElementById('fecha-hora');
+    if (!badge) return;
+    const lluna = calcularFaseLunarLocal(input?.value || new Date());
+    if (!lluna) {
+        badge.classList.add('hidden');
+        return;
+    }
+    badge.classList.remove('hidden');
+    badge.textContent = `${lluna.emoji} ${lluna.nom} · ${lluna.iluminacio}% il·luminació`;
 }
 
 function mostrarToast(missatge, tipus = 'ok') {
@@ -392,7 +434,11 @@ function mostrarSeccion(seccion) {
     } else if (dest === 'punto') {
         inicialitzarOActualitzarMapa();
     } else if (dest === 'estadistiques') {
-        carregarEstadistiques();
+        if (statsModeActiu === 'recap') {
+            carregarRecap();
+        } else {
+            carregarEstadistiques();
+        }
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -577,11 +623,43 @@ function establirEstatCel(valor) {
     hiddenInput.dispatchEvent(new Event('change'));
 }
 
+function configurarModalitat() {
+    const hiddenInput = document.getElementById('modalidad');
+    const chips = Array.from(document.querySelectorAll('#grup-modalitat [data-modalitat]'));
+    if (!hiddenInput || chips.length === 0) return;
+
+    const sincronitzar = () => {
+        const valor = hiddenInput.value.trim();
+        chips.forEach((chip) => {
+            chip.classList.toggle('active', chip.dataset.modalitat === valor);
+        });
+    };
+
+    chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const mod = chip.dataset.modalitat;
+            hiddenInput.value = hiddenInput.value === mod ? '' : mod;
+            sincronitzar();
+        });
+    });
+
+    hiddenInput.addEventListener('change', sincronitzar);
+}
+
+function establirModalitat(valor) {
+    const hiddenInput = document.getElementById('modalidad');
+    if (!hiddenInput) return;
+    hiddenInput.value = valor ? String(valor) : '';
+    hiddenInput.dispatchEvent(new Event('change'));
+}
+
 function reiniciarControlsTactils() {
     document.querySelectorAll('#rosa-vents [data-vent]').forEach((chip) => {
         chip.classList.remove('active');
     });
     establirEstatCel('');
+    establirModalitat('');
+    netejarPreviewFotoCaptura();
     reiniciarPillsQualitatius();
 }
 
@@ -1287,7 +1365,7 @@ function renderitzarEstadistiques(stats) {
 
     // 1. Targetes KPI (amb accents de color nàutics)
     const kpiHtml = `
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div class="card-nautica kpi-mar p-4 text-center">
                 <p class="text-[11px] uppercase tracking-wider text-mar-700 font-semibold">Tirades</p>
                 <p class="font-serif text-3xl font-semibold text-mar-700 mt-1 tabular-nums">${r.total_tirades}</p>
@@ -1300,7 +1378,11 @@ function renderitzarEstadistiques(stats) {
                 <p class="text-[11px] uppercase tracking-wider text-posidonia-700 font-semibold">Captures</p>
                 <p class="font-serif text-3xl font-semibold text-posidonia-700 mt-1 tabular-nums">${r.total_captures}</p>
             </div>
-            <div class="card-nautica kpi-boia p-4 text-center">
+            <div class="card-nautica kpi-llauto p-4 text-center">
+                <p class="text-[11px] uppercase tracking-wider text-llauto-600 font-semibold">Pes acumulat</p>
+                <p class="font-serif text-3xl font-semibold text-llauto-600 mt-1 tabular-nums">${Number(r.pes_total_kg || 0)} kg</p>
+            </div>
+            <div class="card-nautica kpi-boia p-4 text-center col-span-2 sm:col-span-1">
                 <p class="text-[11px] uppercase tracking-wider text-boia-700 font-semibold">&lt; Mínima</p>
                 <p class="font-serif text-3xl font-semibold text-boia-700 mt-1 tabular-nums">${r.percent_sota_minima}%</p>
             </div>
@@ -1409,6 +1491,32 @@ function renderitzarEstadistiques(stats) {
                   .join('')
             : '<span class="text-xs text-abis-400 italic">Sense registres</span>';
 
+    const maxModVal = Math.max(1, ...(stats.per_modalitat || []).map((m) => m.captures || m.tirades));
+    const modalitatRows =
+        (stats.per_modalitat || []).length > 0
+            ? stats.per_modalitat
+                  .map((m) =>
+                      renderBarRow(
+                          escapeHtml(m.modalitat),
+                          `${m.captures} cap. · ${m.tirades} tir.`,
+                          m.captures || m.tirades,
+                          maxModVal,
+                          'bg-posidonia-600'
+                      )
+                  )
+                  .join('')
+            : '<p class="text-xs text-abis-400 italic">Encara no has marcat modalitats a les tirades.</p>';
+
+    const llunaPills =
+        (stats.per_lluna || []).length > 0
+            ? stats.per_lluna
+                  .map(
+                      (l) =>
+                          `<span class="px-2.5 py-1 rounded-lg bg-mar-50 border border-mar-200/80 text-xs text-mar-700 font-medium tabular-nums">${escapeHtml(l.emoji)} ${escapeHtml(l.nom)}: <strong>${l.captures}</strong> cap. (${l.tirades})</span>`
+                  )
+                  .join('')
+            : '<span class="text-xs text-abis-400 italic">Sense registres</span>';
+
     container.innerHTML = `
         ${kpiHtml}
 
@@ -1439,13 +1547,22 @@ function renderitzarEstadistiques(stats) {
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             <div class="card-nautica card-accent-mar space-y-3">
                 <h2 class="card-titol">Franges horàries</h2>
                 <div class="space-y-3">${frangesRows}</div>
             </div>
 
-            <div class="card-nautica card-accent-llauto space-y-4">
+            <div class="card-nautica card-accent-posidonia space-y-3">
+                <h2 class="card-titol">Modalitats de pesca</h2>
+                <div class="space-y-3">${modalitatRows}</div>
+                <div class="pt-2 space-y-1.5">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Fases lunars</p>
+                    <div class="flex flex-wrap gap-1.5">${llunaPills}</div>
+                </div>
+            </div>
+
+            <div class="card-nautica card-accent-llauto space-y-4 md:col-span-2 lg:col-span-1">
                 <h2 class="card-titol">Patrons i condicions</h2>
                 <div class="space-y-1.5">
                     <p class="text-xs font-semibold uppercase tracking-wider text-abis-400">Columna d'aigua</p>
@@ -1493,6 +1610,204 @@ async function carregarEstadistiques() {
             mostrarToast(`No s'han pogut carregar les estadístiques: ${error.message}`, 'error');
         }
     }
+}
+
+function renderitzarRecap(recap) {
+    const container = document.getElementById('contingut-recap');
+    const selectAny = document.getElementById('select-recap-any');
+    if (!container) return;
+
+    if (selectAny && Array.isArray(recap.anys_disponibles)) {
+        const currentVal = String(recap.any_seleccionat ?? 'tots');
+        selectAny.innerHTML =
+            '<option value="tots">Totes les temporades</option>' +
+            recap.anys_disponibles.map((y) => `<option value="${y}">Temporada ${y}</option>`).join('');
+        selectAny.value = currentVal;
+    }
+
+    const r = recap.resum || {};
+    const d = recap.destacats || {};
+    const titolPeriode = recap.any_seleccionat === 'tots' ? 'Històric complet' : `Temporada ${recap.any_seleccionat}`;
+
+    if (!r.total_tirades) {
+        container.innerHTML = `
+            <div class="card-nautica text-center py-10 space-y-2">
+                <p class="font-serif text-xl text-abis-900">Encara no hi ha sortides per generar el Recap.</p>
+                <p class="text-xs text-abis-500">Quan registris tirades apareixerà aquí el teu resum mariner.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const spotlightCard = (accentClass, eyebrow, title, subtitle) => `
+        <div class="p-5 rounded-2xl border ${accentClass} space-y-1.5">
+            <p class="text-[11px] uppercase tracking-wider font-semibold text-abis-500">${escapeHtml(eyebrow)}</p>
+            <p class="font-serif text-2xl font-semibold text-abis-900">${escapeHtml(title)}</p>
+            <p class="text-xs text-abis-600 tabular-nums">${escapeHtml(subtitle)}</p>
+        </div>
+    `;
+
+    const puntTitle = d.punt_estrella
+        ? `Punt ${String(d.punt_estrella.numero_sonda).padStart(3, '0')}${d.punt_estrella.nombre ? ` · ${d.punt_estrella.nombre}` : ''}`
+        : '—';
+    const puntSub = d.punt_estrella
+        ? `${d.punt_estrella.captures} captures en ${d.punt_estrella.tirades} ${d.punt_estrella.tirades === 1 ? 'tirada' : 'tirades'}`
+        : 'Sense dades';
+
+    const espTitle = d.especie_reina ? d.especie_reina.nombre : '—';
+    const espSub = d.especie_reina ? `Capturada ${d.especie_reina.vegades} vegades` : 'Sense captures';
+
+    const esqTitle = d.esquer_guanyador ? d.esquer_guanyador.nombre : '—';
+    const esqSub = d.esquer_guanyador
+        ? `${d.esquer_guanyador.captures} captures (${d.esquer_guanyador.es_natural ? 'Natural' : 'Artificial'})`
+        : 'Sense dades';
+
+    const llunaTitle = d.millor_lluna ? `${d.millor_lluna.emoji} ${d.millor_lluna.nom}` : '—';
+    const llunaSub = d.millor_lluna
+        ? `${d.millor_lluna.captures} captures · ${d.millor_lluna.tirades} tirades`
+        : 'Sense dades';
+
+    const modTitle = d.millor_modalitat ? d.millor_modalitat.modalitat : 'Sense modalitat';
+    const modSub = d.millor_modalitat
+        ? `${d.millor_modalitat.captures} captures · ${d.millor_modalitat.tirades} tirades`
+        : 'Marca la modalitat a les properes tirades';
+
+    const mesTitle = d.millor_mes ? d.millor_mes.nom_mes : '—';
+    const mesSub = d.millor_mes
+        ? `${d.millor_mes.captures} captures · ${d.millor_mes.tirades} tirades`
+        : 'Sense dades';
+
+    const franjaTitle = d.millor_franja ? d.millor_franja.franja : '—';
+    const franjaSub = d.millor_franja
+        ? `${d.millor_franja.captures} captures · ${d.millor_franja.tirades} tirades`
+        : 'Sense dades';
+
+    const diaTitle = d.millor_dia ? d.millor_dia.data.split('-').reverse().join('/') : '—';
+    const diaSub = d.millor_dia
+        ? `${d.millor_dia.captures} captures · ${d.millor_dia.tirades} tir.${d.millor_dia.pes_kg ? ` · ${d.millor_dia.pes_kg} kg` : ''}`
+        : 'Sense dades';
+
+    const fotosHtml =
+        recap.fotos && recap.fotos.length > 0
+            ? `
+                <div class="card-nautica card-accent-mar space-y-3">
+                    <div class="flex items-center justify-between gap-2 pb-2 border-b border-carta-200">
+                        <h3 class="font-serif text-xl font-semibold text-abis-900">Galeria de la temporada</h3>
+                        <span class="text-xs text-abis-500 tabular-nums">${r.total_fotos} ${r.total_fotos === 1 ? 'foto' : 'fotos'}</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        ${recap.fotos
+                            .map((f) => {
+                                const num = String(f.numero_sonda).padStart(3, '0');
+                                const cap = `Punt ${num}${f.punto_nombre ? ` · ${f.punto_nombre}` : ''} · ${formatDataHora(f.fecha_hora)}${f.especies.length ? ` · ${f.especies.join(', ')}` : ''}`;
+                                return `
+                                    <button type="button"
+                                            data-obrir-foto="${escapeHtml(f.url)}"
+                                            data-foto-caption="${escapeHtml(cap)}"
+                                            class="group relative overflow-hidden rounded-xl border border-carta-300 aspect-square bg-carta-100 cursor-pointer">
+                                        <img src="${escapeHtml(f.url)}" alt="${escapeHtml(cap)}" class="foto-captura-img w-full h-full object-cover group-hover:scale-105 transition-transform">
+                                        <span class="absolute bottom-1.5 left-1.5 right-1.5 px-2 py-0.5 rounded-lg bg-abis-900/75 text-white text-[10px] font-medium truncate">
+                                            Punt ${escapeHtml(num)}${f.especies.length ? ` · ${escapeHtml(f.especies[0])}` : ''}
+                                        </span>
+                                    </button>
+                                `;
+                            })
+                            .join('')}
+                    </div>
+                </div>
+            `
+            : '';
+
+    container.innerHTML = `
+        <!-- Hero mariner del Recap -->
+        <div class="recap-hero rounded-2xl p-6 sm:p-8 shadow-md border border-mar-600/30 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs uppercase tracking-[0.22em] opacity-80 font-semibold">BitaRec Wrapped · ${escapeHtml(titolPeriode)}</p>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-semibold mt-1">El teu quadern a la mar</h2>
+                </div>
+                <span class="px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-semibold tabular-nums">
+                    ${r.dies_pesca} ${r.dies_pesca === 1 ? 'dia de pesca' : 'dies de pesca'}
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                <div class="p-3.5 rounded-xl bg-white/12 border border-white/20">
+                    <p class="text-[11px] uppercase tracking-wider opacity-80">Tirades</p>
+                    <p class="font-serif text-3xl font-semibold tabular-nums mt-0.5">${r.total_tirades}</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white/12 border border-white/20">
+                    <p class="text-[11px] uppercase tracking-wider opacity-80">Captures</p>
+                    <p class="font-serif text-3xl font-semibold tabular-nums mt-0.5">${r.total_captures}</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white/12 border border-white/20">
+                    <p class="text-[11px] uppercase tracking-wider opacity-80">Pes acumulat</p>
+                    <p class="font-serif text-3xl font-semibold tabular-nums mt-0.5">${Number(r.pes_total_kg || 0)} kg</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white/12 border border-white/20">
+                    <p class="text-[11px] uppercase tracking-wider opacity-80">Punts / Espècies</p>
+                    <p class="font-serif text-3xl font-semibold tabular-nums mt-0.5">${r.punts_visitats} / ${r.especies_diferents}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Targetes destacades -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${spotlightCard('recap-card-llauto', 'Punt estrella', puntTitle, puntSub)}
+            ${spotlightCard('recap-card-mar', 'Espècie reina', espTitle, espSub)}
+            ${spotlightCard('recap-card-posidonia', 'Esquer guanyador', esqTitle, esqSub)}
+            ${spotlightCard('recap-card-boia', 'Dia rècord', diaTitle, diaSub)}
+            ${spotlightCard('recap-card-mar', 'Millor lluna', llunaTitle, llunaSub)}
+            ${spotlightCard('recap-card-posidonia', 'Modalitat reina', modTitle, modSub)}
+            ${spotlightCard('recap-card-llauto', 'Millor mes', mesTitle, mesSub)}
+            ${spotlightCard('recap-card-boia', 'Franja daurada', franjaTitle, franjaSub)}
+        </div>
+
+        ${fotosHtml}
+    `;
+
+    container.querySelectorAll('[data-obrir-foto]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            obrirModalFoto(btn.dataset.obrirFoto, btn.dataset.fotoCaption || '');
+        });
+    });
+}
+
+async function carregarRecap() {
+    const selectAny = document.getElementById('select-recap-any');
+    const anyVal = selectAny?.value || 'tots';
+    try {
+        const recap = await apiFetch(`/estadistiques/recap?any=${encodeURIComponent(anyVal)}`);
+        renderitzarRecap(recap);
+    } catch (error) {
+        mostrarToast(`No s'ha pogut carregar el Recap: ${error.message}`, 'error');
+    }
+}
+
+function configurarStatsRecap() {
+    const statsBox = document.getElementById('contingut-estadistiques');
+    const recapBox = document.getElementById('contingut-recap');
+    const selectAny = document.getElementById('select-recap-any');
+
+    document.querySelectorAll('[data-stats-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            statsModeActiu = btn.dataset.statsMode;
+            document.querySelectorAll('[data-stats-mode]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.statsMode === statsModeActiu);
+            });
+            const esRecap = statsModeActiu === 'recap';
+            statsBox?.classList.toggle('hidden', esRecap);
+            recapBox?.classList.toggle('hidden', !esRecap);
+            selectAny?.classList.toggle('hidden', !esRecap);
+            if (esRecap) {
+                carregarRecap();
+            } else {
+                carregarEstadistiques();
+            }
+        });
+    });
+
+    selectAny?.addEventListener('change', carregarRecap);
 }
 
 async function carregarEsquers(selectedId = null) {
@@ -1683,6 +1998,7 @@ function aplicarCondicionsDeTirada(t) {
     setSelectIfExists('punto-id', t.punto_id);
     carregarResumPunt(document.getElementById('punto-id')?.value || '');
     setSelectIfExists('cebo-id', t.cebo_id);
+    establirModalitat(t.modalidad);
     setInputValue('rumbo-grados', t.rumbo_grados);
     setInputValue('velocidad-nudos', t.velocidad_nudos);
     setInputValue('viento-dir', t.viento_dir);
@@ -2252,11 +2568,14 @@ function exportarBitacoraCSV(llistaCustom = null) {
     const headers = [
         'Data i hora',
         'Franja',
+        'Lluna',
         'Punt',
         'Nom punt',
         'Profunditat (m)',
         'Fons',
         'Esquer',
+        'Modalitat',
+        'Pes (kg)',
         'Rumb (°)',
         'Deriva (nus)',
         'Vent dir.',
@@ -2269,6 +2588,7 @@ function exportarBitacoraCSV(llistaCustom = null) {
     ];
 
     const rows = llista.map((t) => {
+        const lluna = t.fase_lunar || calcularFaseLunarLocal(t.fecha_hora);
         const espStr = (t.especies || [])
             .map(
                 (e) =>
@@ -2278,11 +2598,14 @@ function exportarBitacoraCSV(llistaCustom = null) {
         return [
             formatDataHora(t.fecha_hora),
             momentDelDia(t.fecha_hora),
+            lluna ? lluna.nom : '',
             `Punt ${String(t.numero_sonda).padStart(3, '0')}`,
             t.punto_nombre || '',
             t.profundidad_m ?? '',
             t.punto_tipo_fondo || '',
             t.cebo_nombre || '',
+            t.modalidad || '',
+            t.peso_total_kg ?? '',
             t.rumbo_grados ?? '',
             t.velocidad_nudos ?? '',
             t.viento_dir || '',
@@ -2404,6 +2727,25 @@ function renderitzarHistorial(tirades, teFiltres) {
                 `<span class="px-2.5 py-1 rounded-lg border text-xs font-medium ${ceboBadgeClass}">Esquer: ${escapeHtml(t.cebo_nombre)}</span>`
             );
 
+            if (t.modalidad) {
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-mar-50 border border-mar-200/80 text-xs font-medium text-mar-700">${escapeHtml(t.modalidad)}</span>`
+                );
+            }
+
+            if (t.peso_total_kg !== null && t.peso_total_kg !== undefined) {
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-llauto-50 border border-llauto-200 text-xs font-semibold text-llauto-600 tabular-nums">${escapeHtml(t.peso_total_kg)} kg</span>`
+                );
+            }
+
+            const lluna = t.fase_lunar || calcularFaseLunarLocal(t.fecha_hora);
+            if (lluna) {
+                metaChips.push(
+                    `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700">${escapeHtml(lluna.emoji)} ${escapeHtml(lluna.nom)}</span>`
+                );
+            }
+
             if (t.punto_tipo_fondo) {
                 metaChips.push(
                     `<span class="px-2.5 py-1 rounded-lg bg-carta-100 border border-carta-300/80 text-xs text-abis-700">Fons: ${escapeHtml(t.punto_tipo_fondo)}</span>`
@@ -2475,6 +2817,16 @@ function renderitzarHistorial(tirades, teFiltres) {
                 ? `<p class="text-sm text-abis-700 bg-carta-100/90 border border-carta-200 rounded-xl px-3.5 py-2.5 leading-relaxed">${escapeHtml(t.notas)}</p>`
                 : '';
 
+            const fotoCaption = `Punt ${num}${nomPunt} · ${dataText}`;
+            const fotoHtml = t.foto_url
+                ? `<button type="button"
+                           data-obrir-foto="${escapeHtml(t.foto_url)}"
+                           data-foto-caption="${escapeHtml(fotoCaption)}"
+                           class="block w-full overflow-hidden rounded-xl border border-carta-300/90 bg-carta-100 group cursor-pointer">
+                       <img src="${escapeHtml(t.foto_url)}" alt="${escapeHtml(fotoCaption)}" class="foto-captura-img w-full h-44 object-cover group-hover:scale-[1.02] transition-transform" loading="lazy">
+                   </button>`
+                : '';
+
             return `
                 <article class="card-nautica card-accent-llauto space-y-3">
                     <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-carta-200">
@@ -2513,6 +2865,8 @@ function renderitzarHistorial(tirades, teFiltres) {
 
                     <div class="flex flex-wrap items-center gap-1.5">${especiesHtml}</div>
 
+                    ${fotoHtml}
+
                     ${notasHtml}
                 </article>
             `;
@@ -2550,9 +2904,24 @@ function renderitzarHistorial(tirades, teFiltres) {
                             <span class="px-2 py-0.5 rounded-md bg-llauto-50 border border-llauto-200 text-llauto-600 text-xs font-semibold tabular-nums">Punt ${escapeHtml(num)}</span>
                             ${t.punto_nombre ? `<div class="text-[11px] text-abis-500 mt-0.5">${escapeHtml(t.punto_nombre)}</div>` : ''}
                         </td>
-                        <td class="px-3 py-2.5 text-xs font-medium text-posidonia-700 whitespace-nowrap">${escapeHtml(t.cebo_nombre)}</td>
-                        <td class="px-3 py-2.5 text-xs text-abis-700">${escapeHtml(meteoParts.join(' · ') || '—')}</td>
-                        <td class="px-3 py-2.5">${espHtml}</td>
+                        <td class="px-3 py-2.5 text-xs font-medium text-posidonia-700 whitespace-nowrap">
+                            <div>${escapeHtml(t.cebo_nombre)}</div>
+                            ${t.modalidad ? `<div class="text-[11px] text-mar-700 font-normal">${escapeHtml(t.modalidad)}</div>` : ''}
+                            ${t.peso_total_kg !== null && t.peso_total_kg !== undefined ? `<div class="text-[11px] text-llauto-600 tabular-nums">${escapeHtml(t.peso_total_kg)} kg</div>` : ''}
+                        </td>
+                        <td class="px-3 py-2.5 text-xs text-abis-700">
+                            <div>${escapeHtml(meteoParts.join(' · ') || '—')}</div>
+                            ${(() => {
+                                const ll = t.fase_lunar || calcularFaseLunarLocal(t.fecha_hora);
+                                return ll ? `<div class="text-[11px] text-abis-400">${escapeHtml(ll.emoji)} ${escapeHtml(ll.nom)}</div>` : '';
+                            })()}
+                        </td>
+                        <td class="px-3 py-2.5">
+                            <div class="flex items-center gap-2">
+                                ${t.foto_url ? `<button type="button" data-obrir-foto="${escapeHtml(t.foto_url)}" data-foto-caption="Punt ${escapeHtml(num)} · ${escapeHtml(formatDataHora(t.fecha_hora))}" class="shrink-0 cursor-pointer"><img src="${escapeHtml(t.foto_url)}" alt="Miniatura captura" class="foto-captura-img w-10 h-10 rounded-lg object-cover border border-carta-300"></button>` : ''}
+                                <div>${espHtml}</div>
+                            </div>
+                        </td>
                         <td class="px-3 py-2.5 whitespace-nowrap text-right">
                             <div class="inline-flex items-center gap-1">
                                 <button type="button" class="btn-secundario px-2 py-1 text-[11px]" data-editar-tirada="${escapeHtml(t.id)}">Editar</button>
@@ -2587,6 +2956,12 @@ function renderitzarHistorial(tirades, teFiltres) {
     } else {
         llista.innerHTML = `${pendentsHtml}<div class="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4">${cardsHtml}</div>`;
     }
+
+    llista.querySelectorAll('[data-obrir-foto]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            obrirModalFoto(btn.dataset.obrirFoto, btn.dataset.fotoCaption || '');
+        });
+    });
 
     llista.querySelectorAll('[data-descartar-offline]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2631,18 +3006,20 @@ async function carregarHistorial() {
     const filtrePunt = document.getElementById('filtre-punt')?.value || '';
     const filtreCebo = document.getElementById('filtre-cebo')?.value || '';
     const filtreEspecie = document.getElementById('filtre-especie')?.value || '';
+    const filtreModalitat = document.getElementById('filtre-modalitat')?.value || '';
     const filtreVent = document.getElementById('filtre-vent')?.value || '';
     const filtreDataDes = document.getElementById('filtre-data-des')?.value || '';
     const filtreDataFins = document.getElementById('filtre-data-fins')?.value || '';
     const btnNetejar = document.getElementById('btn-netejar-filtres');
 
-    const teFiltres = Boolean(filtrePunt || filtreCebo || filtreEspecie || filtreVent || filtreDataDes || filtreDataFins);
+    const teFiltres = Boolean(filtrePunt || filtreCebo || filtreEspecie || filtreModalitat || filtreVent || filtreDataDes || filtreDataFins);
     if (btnNetejar) btnNetejar.classList.toggle('hidden', !teFiltres);
 
     const params = new URLSearchParams();
     if (filtrePunt) params.set('punto_id', filtrePunt);
     if (filtreCebo) params.set('cebo_id', filtreCebo);
     if (filtreEspecie) params.set('especie_id', filtreEspecie);
+    if (filtreModalitat) params.set('modalidad', filtreModalitat);
 
     const qs = params.toString();
 
@@ -2693,12 +3070,13 @@ function configurarFiltresHistorial() {
     const filtrePunt = document.getElementById('filtre-punt');
     const filtreCebo = document.getElementById('filtre-cebo');
     const filtreEspecie = document.getElementById('filtre-especie');
+    const filtreModalitat = document.getElementById('filtre-modalitat');
     const filtreVent = document.getElementById('filtre-vent');
     const filtreDataDes = document.getElementById('filtre-data-des');
     const filtreDataFins = document.getElementById('filtre-data-fins');
     const btnNetejar = document.getElementById('btn-netejar-filtres');
 
-    [filtrePunt, filtreCebo, filtreEspecie, filtreVent, filtreDataDes, filtreDataFins].forEach((el) => {
+    [filtrePunt, filtreCebo, filtreEspecie, filtreModalitat, filtreVent, filtreDataDes, filtreDataFins].forEach((el) => {
         el?.addEventListener('change', carregarHistorial);
     });
 
@@ -2706,6 +3084,7 @@ function configurarFiltresHistorial() {
         if (filtrePunt) filtrePunt.value = '';
         if (filtreCebo) filtreCebo.value = '';
         if (filtreEspecie) filtreEspecie.value = '';
+        if (filtreModalitat) filtreModalitat.value = '';
         if (filtreVent) filtreVent.value = '';
         if (filtreDataDes) filtreDataDes.value = '';
         if (filtreDataFins) filtreDataFins.value = '';
@@ -3000,6 +3379,7 @@ function guardarUltimesCondicions(payload, tirada) {
             numero_sonda: tirada.numero_sonda,
             cebo_id: payload.cebo_id,
             cebo_nombre: tirada.cebo_nombre,
+            modalidad: payload.modalidad,
             rumbo_grados: payload.rumbo_grados,
             velocidad_nudos: payload.velocidad_nudos,
             viento_dir: payload.viento_dir,
@@ -3070,6 +3450,7 @@ function aplicarUltimesCondicions() {
     setSelectIfExists('punto-id', cond.punto_id);
     carregarResumPunt(document.getElementById('punto-id')?.value || '');
     setSelectIfExists('cebo-id', cond.cebo_id);
+    establirModalitat(cond.modalidad);
     setInputValue('rumbo-grados', cond.rumbo_grados);
     setInputValue('velocidad-nudos', cond.velocidad_nudos);
     setInputValue('viento-dir', cond.viento_dir);
@@ -3121,7 +3502,9 @@ async function iniciarEdicioTirada(id) {
 
         setVal('punto-id', t.punto_id);
         setVal('cebo-id', t.cebo_id);
+        establirModalitat(t.modalidad);
         setVal('fecha-hora', datePerDatetimeLocal(t.fecha_hora));
+        actualitzarBadgeFaseLunar();
         setVal('rumbo-grados', t.rumbo_grados);
         setVal('velocidad-nudos', t.velocidad_nudos);
         setVal('viento-dir', t.viento_dir);
@@ -3130,6 +3513,8 @@ async function iniciarEdicioTirada(id) {
         setVal('mar-estado', t.mar_estado);
         setVal('marea-estado', t.marea_estado);
         establirEstatCel(t.cielo_estado);
+        setVal('peso-total-kg', t.peso_total_kg);
+        establirPreviewFotoCaptura(t.foto_archivo, t.foto_url);
         setVal('notas', t.notas);
         setVal('especie-id', '');
         reiniciarPillsQualitatius();
@@ -3191,11 +3576,15 @@ function configurarFormulariTirada() {
 
     document.getElementById('btn-hora-ara')?.addEventListener('click', () => {
         establirHoraActual();
+        actualitzarBadgeFaseLunar();
     });
+    document.getElementById('fecha-hora')?.addEventListener('change', actualitzarBadgeFaseLunar);
+    document.getElementById('fecha-hora')?.addEventListener('input', actualitzarBadgeFaseLunar);
     document.getElementById('punto-id')?.addEventListener('change', (ev) => {
         carregarResumPunt(ev.target.value);
     });
     establirHoraActual();
+    actualitzarBadgeFaseLunar();
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -3253,9 +3642,14 @@ function configurarFormulariTirada() {
                 altura_fondo: item.altura_fondo,
             }));
 
+            if (fotoPujant) {
+                throw new Error('Espera un segon mentre acaba de pujar la foto...');
+            }
+
             const payload = {
                 punto_id: Number(formData.get('punto_id')),
                 cebo_id: ceboId ? Number(ceboId) : null,
+                modalidad: String(formData.get('modalidad') || '').trim() || null,
                 fecha_hora: String(formData.get('fecha_hora') || '').trim() || datePerDatetimeLocal(new Date()),
                 rumbo_grados: formData.get('rumbo_grados') !== '' ? Number(formData.get('rumbo_grados')) : null,
                 velocidad_nudos: formData.get('velocidad_nudos') !== '' ? Number(formData.get('velocidad_nudos')) : null,
@@ -3264,7 +3658,9 @@ function configurarFormulariTirada() {
                 mar_estado: formData.get('mar_estado') || null,
                 marea_estado: formData.get('marea_estado') || null,
                 cielo_estado: String(formData.get('cielo_estado') || '').trim() || null,
+                peso_total_kg: formData.get('peso_total_kg') !== '' ? Number(formData.get('peso_total_kg')) : null,
                 notas: String(formData.get('notas') || '').trim() || null,
+                foto_archivo: String(formData.get('foto_archivo') || '').trim() || null,
                 especies,
             };
 
@@ -3326,6 +3722,8 @@ function configurarFormulariTirada() {
                     guardarUltimesCondicions(payload, tirada);
 
                     form.reset();
+                    establirHoraActual();
+                    actualitzarBadgeFaseLunar();
                     especiesTirada = [];
                     renderitzarEspeciesTirada();
                     amagarCampsExtensibles();
@@ -3485,14 +3883,160 @@ function configurarModalBackup() {
     });
 }
 
+// =======================================================
+// FOTOS DE CAPTURES (COMPRESSIÓ CLIENT + LIGHTBOX)
+// =======================================================
+function comprimirImatgeClient(file, maxEdge = 1280, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No s\'ha pogut llegir la imatge seleccionada.'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('El fitxer no sembla una imatge vàlida.'));
+            img.onload = () => {
+                let { width, height } = img;
+                if (width > maxEdge || height > maxEdge) {
+                    if (width >= height) {
+                        height = Math.round((height * maxEdge) / width);
+                        width = maxEdge;
+                    } else {
+                        width = Math.round((width * maxEdge) / height);
+                        height = maxEdge;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                resolve(dataUrl);
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+function establirPreviewFotoCaptura(filename, url, infoText = 'Foto adjunta') {
+    const hidden = document.getElementById('foto-archivo');
+    const preview = document.getElementById('preview-foto-captura');
+    const img = document.getElementById('img-preview-foto');
+    const info = document.getElementById('info-preview-foto');
+    const input = document.getElementById('input-foto-captura');
+
+    if (hidden) hidden.value = filename || '';
+    if (filename && url) {
+        if (img) img.src = url;
+        if (info) info.textContent = infoText;
+        preview?.classList.remove('hidden');
+    } else {
+        if (img) img.src = '';
+        if (input) input.value = '';
+        preview?.classList.add('hidden');
+    }
+}
+
+function netejarPreviewFotoCaptura() {
+    const estat = document.getElementById('estat-foto-captura');
+    if (estat) {
+        estat.textContent = '';
+        estat.classList.add('hidden');
+    }
+    establirPreviewFotoCaptura('', '');
+}
+
+function configurarFotosCaptura() {
+    const input = document.getElementById('input-foto-captura');
+    const estat = document.getElementById('estat-foto-captura');
+    const btnTreure = document.getElementById('btn-treure-foto');
+
+    btnTreure?.addEventListener('click', () => {
+        netejarPreviewFotoCaptura();
+    });
+
+    input?.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+
+        if (!navigator.onLine) {
+            mostrarToast('Les fotos requereixen connexió per pujar-se al servidor.', 'info');
+            input.value = '';
+            return;
+        }
+
+        fotoPujant = true;
+        if (estat) {
+            estat.textContent = 'Comprimint i pujant foto...';
+            estat.classList.remove('hidden');
+        }
+
+        try {
+            const dataUrl = await comprimirImatgeClient(file, 1280, 0.8);
+            const res = await apiFetch('/fotos', {
+                method: 'POST',
+                body: JSON.stringify({ data_url: dataUrl }),
+            });
+            const kb = Math.max(1, Math.round((res.bytes || 0) / 1024));
+            establirPreviewFotoCaptura(res.filename, res.url, `Foto llesta (${kb} KB)`);
+            if (estat) estat.classList.add('hidden');
+            mostrarToast(`Foto optimitzada (${kb} KB) i adjuntada.`, 'ok');
+        } catch (error) {
+            netejarPreviewFotoCaptura();
+            mostrarToast(`Error pujant la foto: ${error.message}`, 'error');
+        } finally {
+            fotoPujant = false;
+        }
+    });
+}
+
+function obrirModalFoto(url, caption = '') {
+    const modal = document.getElementById('modal-foto');
+    const img = document.getElementById('img-modal-foto');
+    const cap = document.getElementById('caption-modal-foto');
+    if (!modal || !img || !url) return;
+
+    img.src = url;
+    if (cap) cap.textContent = caption || 'Foto de captura';
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+}
+
+function configurarModalFoto() {
+    const modal = document.getElementById('modal-foto');
+    const btnTancar = document.getElementById('btn-tancar-modal-foto');
+    if (!modal) return;
+
+    const tancar = () => {
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        const img = document.getElementById('img-modal-foto');
+        if (img) img.src = '';
+    };
+
+    btnTancar?.addEventListener('click', tancar);
+    modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) tancar();
+    });
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && !modal.classList.contains('hidden')) {
+            tancar();
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     configurarTema();
     configurarPWAiOffline();
     configurarNavegacio();
     configurarModalBackup();
+    configurarModalFoto();
+    configurarStatsRecap();
     configurarControlsMapa();
     configurarRosaVents();
     configurarEstatCel();
+    configurarModalitat();
+    configurarFotosCaptura();
     configurarGrupsPills();
     configurarAfegirEspecie();
     configurarFiltresHistorial();

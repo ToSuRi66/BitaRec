@@ -164,6 +164,8 @@ function validateBackupPayload(body) {
         if (!ceboId || !ceboIds.has(ceboId)) {
             return { error: `tiradas[${idx}]: cebo_id (${row?.cebo_id}) no existeix dins la còpia` };
         }
+        const modalidad = parseOptionalString(row?.modalidad, 30);
+        if (!modalidad.ok) return { error: `tiradas[${idx}].modalidad: ${modalidad.error}` };
         const fechaHora = parseBackupDateTime(row?.fecha_hora);
         if (fechaHora === undefined) return { error: `tiradas[${idx}].fecha_hora: data no vàlida` };
         const rumbo = parseOptionalNumber(row?.rumbo_grados, { min: 0, max: 360, integer: true });
@@ -184,12 +186,15 @@ function validateBackupPayload(body) {
         if (!pesoTotal.ok) return { error: `tiradas[${idx}].peso_total_kg: ${pesoTotal.error}` };
         const notas = parseOptionalString(row?.notas, 2000);
         if (!notas.ok) return { error: `tiradas[${idx}].notas: ${notas.error}` };
+        const fotoArchivo = parseOptionalString(row?.foto_archivo, 120);
+        if (!fotoArchivo.ok) return { error: `tiradas[${idx}].foto_archivo: ${fotoArchivo.error}` };
 
         tiradaIds.add(id);
         tiradas.push({
             id,
             punto_id: puntoId,
             cebo_id: ceboId,
+            modalidad: modalidad.value,
             fecha_hora: fechaHora,
             rumbo_grados: rumbo.value,
             velocidad_nudos: velocidad.value,
@@ -200,6 +205,7 @@ function validateBackupPayload(body) {
             cielo_estado: cieloEstado.value,
             peso_total_kg: pesoTotal.value,
             notas: notas.value,
+            foto_archivo: fotoArchivo.value,
         });
     }
 
@@ -355,14 +361,15 @@ router.post('/restore', async (req, res) => {
         for (const t of tiradas) {
             await conn.query(
                 `INSERT INTO tiradas (
-                    id, punto_id, cebo_id, fecha_hora, rumbo_grados, velocidad_nudos,
+                    id, punto_id, cebo_id, modalidad, fecha_hora, rumbo_grados, velocidad_nudos,
                     viento_dir, viento_nudos, mar_estado, marea_estado,
-                    cielo_estado, peso_total_kg, notas
-                ) VALUES (?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    cielo_estado, peso_total_kg, notas, foto_archivo
+                ) VALUES (?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     t.id,
                     t.punto_id,
                     t.cebo_id,
+                    t.modalidad,
                     t.fecha_hora,
                     t.rumbo_grados,
                     t.velocidad_nudos,
@@ -373,6 +380,7 @@ router.post('/restore', async (req, res) => {
                     t.cielo_estado,
                     t.peso_total_kg,
                     t.notas,
+                    t.foto_archivo,
                 ]
             );
         }

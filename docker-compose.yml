@@ -9,6 +9,7 @@ services:
       TZ: Europe/Madrid
       PORT: 3000
       FRONTEND_DIR: /app/frontend
+      UPLOADS_DIR: /app/uploads
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: ${MYSQL_DATABASE}
@@ -17,6 +18,7 @@ services:
     volumes:
       - ./frontend:/app/frontend:ro
       - ./backend/src:/app/src:ro
+      - ./volums/fotos:/app/uploads:rw
     ports:
       - "${APP_BIND_IP:-0.0.0.0}:${APP_PORT:-2222}:3000"
     depends_on:

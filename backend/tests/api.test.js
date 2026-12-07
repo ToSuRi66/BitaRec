@@ -165,18 +165,20 @@ describe('BitaRec API — Proves automatitzades (sense tocar dades reals)', () =
         });
         assert.equal(badTirada.status, 400);
 
-        // Creació amb multiselecció (array per talla, string separat per comes per altura_fondo)
+        // Creació amb multiselecció, modalitat, pes i fase lunar automàtica
         const createRes = await api('/api/tiradas', {
             method: 'POST',
             body: JSON.stringify({
                 punto_id: created.puntoId,
                 cebo_id: created.ceboId,
+                modalidad: 'Fondeig',
                 fecha_hora: '2026-12-07T09:15',
                 viento_dir: 'NE',
                 viento_nudos: 6.5,
                 mar_estado: 'Calma',
                 marea_estado: 'Pujant',
                 cielo_estado: 'Sol',
+                peso_total_kg: 2.35,
                 notas: `Nota ${TEST_TAG}`,
                 especies: [
                     {
@@ -191,6 +193,9 @@ describe('BitaRec API — Proves automatitzades (sense tocar dades reals)', () =
 
         assert.equal(createRes.status, 201);
         created.tiradaId = createRes.data.id;
+        assert.equal(createRes.data.modalidad, 'Fondeig');
+        assert.equal(createRes.data.peso_total_kg, 2.35);
+        assert.ok(createRes.data.fase_lunar && typeof createRes.data.fase_lunar.nom === 'string');
         assert.equal(createRes.data.especies.length, 1);
         // Ordre canònic preservat
         assert.equal(createRes.data.especies[0].talla, 'Inferior minima,Mediano');
@@ -227,15 +232,61 @@ describe('BitaRec API — Proves automatitzades (sense tocar dades reals)', () =
         assert.deepEqual(updateRes.data.especies[0].tallas, ['Pequeño', 'Grande']);
         assert.equal(updateRes.data.especies[0].altura_fondo, 'Medio fondo');
 
-        // Estadístiques segueixen responent 200 amb dades multiselecció
-        const statsRes = await api('/api/estadistiques');
+        // Estadístiques, resum per punt i Recap responen 200
+        const [statsRes, puntResumRes, recapRes] = await Promise.all([
+            api('/api/estadistiques'),
+            api(`/api/estadistiques/punt/${created.puntoId}`),
+            api('/api/estadistiques/recap?any=2026'),
+        ]);
         assert.equal(statsRes.status, 200);
+        assert.ok(Array.isArray(statsRes.data.per_modalitat));
+        assert.ok(Array.isArray(statsRes.data.per_lluna));
+        assert.equal(puntResumRes.status, 200);
+        assert.equal(puntResumRes.data.total_tirades, 1);
+        assert.equal(recapRes.status, 200);
+        assert.equal(recapRes.data.any_seleccionat, 2026);
+        assert.ok(recapRes.data.destacats);
 
-        // Eliminació de la tirada i comprovació 404
+        // Pujada de foto (1x1 PNG), associació a tirada i esborrat automàtic en eliminar tirada
+        const tinyPng =
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=';
+        const fotoUp = await api('/api/fotos', {
+            method: 'POST',
+            body: JSON.stringify({ data_url: tinyPng }),
+        });
+        assert.equal(fotoUp.status, 201);
+        assert.ok(fotoUp.data.filename && fotoUp.data.url);
+
+        const fotoGetOk = await fetch(`${BASE_URL}${fotoUp.data.url}`);
+        assert.equal(fotoGetOk.status, 200);
+
+        const attachRes = await api(`/api/tiradas/${created.tiradaId}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                punto_id: created.puntoId,
+                cebo_id: created.ceboId,
+                modalidad: 'Jigging',
+                foto_archivo: fotoUp.data.filename,
+                especies: [
+                    {
+                        especie_id: created.especieId,
+                        actividad: 'Normal',
+                        talla: 'Grande',
+                        altura_fondo: 'Fondo',
+                    },
+                ],
+            }),
+        });
+        assert.equal(attachRes.status, 200);
+        assert.equal(attachRes.data.foto_archivo, fotoUp.data.filename);
+
+        // Eliminació de la tirada: ha d'esborrar també el fitxer de foto associat
         const delTirada = await api(`/api/tiradas/${created.tiradaId}`, { method: 'DELETE' });
         assert.equal(delTirada.status, 200);
         const getDeleted = await api(`/api/tiradas/${created.tiradaId}`);
         assert.equal(getDeleted.status, 404);
+        const fotoGetGone = await fetch(`${BASE_URL}${fotoUp.data.url}`);
+        assert.equal(fotoGetGone.status, 404);
         created.tiradaId = null;
     });
 

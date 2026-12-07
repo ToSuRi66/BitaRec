@@ -3,51 +3,55 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Paletes temàtiques de BitaRec: Dia (carta nàutica), Ple sol i Nit
+   Paletes temàtiques de BitaRec:
+   - Dia: carta nàutica mediterrània rica en color
+   - Ple sol: alta visibilitat blanc/negre amb colors vius reforçats
+   - Nit: blau abissal profund amb accents lluminosos suaus
+   - Sonda: mode plotter ultrabàsic i nocturn (negre OLED + vermell pur tènue)
    ========================================================================== */
 :root,
 html[data-theme="dia"] {
     color-scheme: light;
 
-    --c-carta-50: 252 253 254;
-    --c-carta-100: 244 247 250;
-    --c-carta-200: 232 239 245;
-    --c-carta-300: 211 223 233;
-    --c-carta-400: 176 196 212;
+    --c-carta-50: 253 254 255;
+    --c-carta-100: 241 247 251;
+    --c-carta-200: 224 237 246;
+    --c-carta-300: 196 216 232;
+    --c-carta-400: 158 186 208;
 
-    --c-abis-900: 15 34 53;
-    --c-abis-700: 39 66 91;
-    --c-abis-500: 79 106 130;
-    --c-abis-400: 119 145 168;
+    --c-abis-900: 12 31 51;
+    --c-abis-700: 32 62 90;
+    --c-abis-500: 68 100 128;
+    --c-abis-400: 108 138 164;
 
-    --c-mar-50: 235 244 250;
-    --c-mar-100: 212 231 245;
-    --c-mar-200: 169 206 233;
-    --c-mar-400: 59 142 194;
-    --c-mar-500: 29 111 163;
-    --c-mar-600: 20 85 128;
-    --c-mar-700: 14 63 97;
+    --c-mar-50: 226 243 253;
+    --c-mar-100: 196 229 249;
+    --c-mar-200: 144 202 240;
+    --c-mar-400: 32 148 210;
+    --c-mar-500: 14 114 176;
+    --c-mar-600: 11 86 140;
+    --c-mar-700: 8 60 102;
 
-    --c-llauto-50: 253 248 236;
-    --c-llauto-100: 248 235 208;
-    --c-llauto-200: 237 212 159;
-    --c-llauto-500: 196 139 40;
-    --c-llauto-600: 163 111 24;
+    --c-llauto-50: 254 246 224;
+    --c-llauto-100: 252 232 184;
+    --c-llauto-200: 242 204 128;
+    --c-llauto-500: 214 146 24;
+    --c-llauto-600: 170 108 14;
 
-    --c-boia-50: 253 241 238;
-    --c-boia-100: 249 221 214;
-    --c-boia-200: 241 197 186;
-    --c-boia-600: 184 74 57;
-    --c-boia-700: 148 55 41;
+    --c-boia-50: 254 236 232;
+    --c-boia-100: 252 212 202;
+    --c-boia-200: 244 178 164;
+    --c-boia-600: 204 68 50;
+    --c-boia-700: 158 44 30;
 
-    --c-posidonia-50: 236 246 242;
-    --c-posidonia-100: 212 236 226;
-    --c-posidonia-200: 185 223 207;
-    --c-posidonia-600: 36 115 87;
-    --c-posidonia-700: 26 89 67;
+    --c-posidonia-50: 224 247 237;
+    --c-posidonia-100: 190 236 216;
+    --c-posidonia-200: 146 218 188;
+    --c-posidonia-600: 20 132 94;
+    --c-posidonia-700: 13 98 70;
 }
 
-/* Mode Ple sol — Alta visibilitat (blanc pur, negre pur, vores marcades) */
+/* Mode Ple sol — Alta visibilitat (blanc pur, negre pur, vores marcades i colors vius) */
 html[data-theme="sol"] {
     color-scheme: light;
 
@@ -62,124 +66,126 @@ html[data-theme="sol"] {
     --c-abis-500: 15 23 42;
     --c-abis-400: 30 41 59;
 
-    --c-mar-50: 219 236 255;
-    --c-mar-100: 191 219 254;
+    --c-mar-50: 214 235 255;
+    --c-mar-100: 184 218 254;
     --c-mar-200: 0 56 117;
-    --c-mar-400: 0 85 170;
-    --c-mar-500: 0 70 140;
+    --c-mar-400: 0 92 184;
+    --c-mar-500: 0 74 150;
     --c-mar-600: 0 56 117;
     --c-mar-700: 0 36 77;
 
-    --c-llauto-50: 255 243 196;
-    --c-llauto-100: 254 230 150;
-    --c-llauto-200: 102 60 0;
-    --c-llauto-500: 120 72 0;
-    --c-llauto-600: 92 52 0;
+    --c-llauto-50: 255 241 186;
+    --c-llauto-100: 254 226 138;
+    --c-llauto-200: 112 64 0;
+    --c-llauto-500: 138 80 0;
+    --c-llauto-600: 96 54 0;
 
-    --c-boia-50: 255 229 224;
-    --c-boia-100: 255 204 194;
-    --c-boia-200: 153 27 27;
-    --c-boia-600: 168 24 24;
+    --c-boia-50: 255 224 218;
+    --c-boia-100: 255 196 184;
+    --c-boia-200: 162 24 24;
+    --c-boia-600: 178 24 24;
     --c-boia-700: 127 18 18;
 
-    --c-posidonia-50: 214 245 228;
-    --c-posidonia-100: 180 235 205;
-    --c-posidonia-200: 6 78 52;
-    --c-posidonia-600: 10 92 60;
-    --c-posidonia-700: 6 70 46;
+    --c-posidonia-50: 206 245 224;
+    --c-posidonia-100: 170 234 198;
+    --c-posidonia-200: 6 82 54;
+    --c-posidonia-600: 10 102 66;
+    --c-posidonia-700: 6 72 46;
 }
 
-/* Mode Nit — Fosc marí suau a bord (sense enlluernar) */
+/* Mode Nit — Fosc marí profund amb colors vius i equilibrats sense enlluernar */
 html[data-theme="nit"] {
     color-scheme: dark;
 
-    --c-carta-50: 17 30 46;
-    --c-carta-100: 9 19 31;
-    --c-carta-200: 25 43 64;
-    --c-carta-300: 42 68 96;
-    --c-carta-400: 64 96 128;
+    --c-carta-50: 16 31 49;
+    --c-carta-100: 8 18 32;
+    --c-carta-200: 24 45 70;
+    --c-carta-300: 42 74 108;
+    --c-carta-400: 66 106 144;
 
-    --c-abis-900: 238 244 250;
-    --c-abis-700: 204 220 236;
-    --c-abis-500: 156 180 204;
-    --c-abis-400: 125 151 177;
+    --c-abis-900: 240 247 253;
+    --c-abis-700: 204 224 242;
+    --c-abis-500: 154 184 212;
+    --c-abis-400: 120 152 182;
 
-    --c-mar-50: 18 46 72;
-    --c-mar-100: 24 60 94;
-    --c-mar-200: 48 108 160;
-    --c-mar-400: 96 181 245;
-    --c-mar-500: 43 132 191;
-    --c-mar-600: 29 111 163;
-    --c-mar-700: 130 202 255;
+    --c-mar-50: 14 48 78;
+    --c-mar-100: 20 66 104;
+    --c-mar-200: 44 118 176;
+    --c-mar-400: 82 188 250;
+    --c-mar-500: 36 142 206;
+    --c-mar-600: 24 116 176;
+    --c-mar-700: 136 210 255;
 
-    --c-llauto-50: 44 33 16;
-    --c-llauto-100: 61 46 21;
-    --c-llauto-200: 112 84 31;
-    --c-llauto-500: 230 176 74;
-    --c-llauto-600: 244 198 104;
+    --c-llauto-50: 48 34 12;
+    --c-llauto-100: 68 48 18;
+    --c-llauto-200: 130 94 30;
+    --c-llauto-500: 242 184 68;
+    --c-llauto-600: 252 206 104;
 
-    --c-boia-50: 46 22 20;
-    --c-boia-100: 68 31 28;
-    --c-boia-200: 120 52 46;
-    --c-boia-600: 242 132 118;
-    --c-boia-700: 250 160 148;
+    --c-boia-50: 52 20 18;
+    --c-boia-100: 76 30 26;
+    --c-boia-200: 138 54 48;
+    --c-boia-600: 248 124 108;
+    --c-boia-700: 255 158 144;
 
-    --c-posidonia-50: 15 41 32;
-    --c-posidonia-100: 22 58 46;
-    --c-posidonia-200: 42 104 82;
-    --c-posidonia-600: 76 196 150;
-    --c-posidonia-700: 116 226 184;
+    --c-posidonia-50: 12 46 36;
+    --c-posidonia-100: 18 66 52;
+    --c-posidonia-200: 38 118 90;
+    --c-posidonia-600: 62 208 156;
+    --c-posidonia-700: 112 234 190;
 }
 
-/* Mode Sonda — Visió nocturna de plotter (negre OLED #000 + vermells tènues, zero llum blava/blanca) */
+/* Mode Sonda — Ultrabàsic i estrictament nocturn (negre OLED #000 + vermell monocrom tènue) */
 html[data-theme="sonda"] {
     color-scheme: dark;
 
-    --c-carta-50: 12 3 3;
+    --c-carta-50: 8 1 1;
     --c-carta-100: 0 0 0;
-    --c-carta-200: 26 7 7;
-    --c-carta-300: 66 18 18;
-    --c-carta-400: 96 26 24;
+    --c-carta-200: 18 3 3;
+    --c-carta-300: 54 12 12;
+    --c-carta-400: 82 18 16;
 
-    --c-abis-900: 224 76 64;
-    --c-abis-700: 194 62 52;
-    --c-abis-500: 148 46 39;
-    --c-abis-400: 112 35 30;
+    --c-abis-900: 206 64 54;
+    --c-abis-700: 176 52 44;
+    --c-abis-500: 134 38 32;
+    --c-abis-400: 98 28 24;
 
-    --c-mar-50: 36 9 9;
-    --c-mar-100: 52 13 12;
-    --c-mar-200: 112 28 24;
-    --c-mar-400: 230 88 74;
-    --c-mar-500: 128 28 22;
-    --c-mar-600: 98 20 16;
-    --c-mar-700: 238 96 82;
+    --c-mar-50: 24 4 4;
+    --c-mar-100: 36 7 7;
+    --c-mar-200: 84 18 16;
+    --c-mar-400: 196 62 52;
+    --c-mar-500: 116 24 20;
+    --c-mar-600: 86 16 14;
+    --c-mar-700: 214 72 62;
 
-    --c-llauto-50: 32 12 4;
-    --c-llauto-100: 48 18 6;
-    --c-llauto-200: 102 42 16;
-    --c-llauto-500: 204 104 42;
-    --c-llauto-600: 218 118 52;
+    --c-llauto-50: 24 4 4;
+    --c-llauto-100: 36 7 7;
+    --c-llauto-200: 84 18 16;
+    --c-llauto-500: 168 48 40;
+    --c-llauto-600: 196 62 52;
 
-    --c-boia-50: 42 9 9;
-    --c-boia-100: 64 14 14;
-    --c-boia-200: 130 30 26;
-    --c-boia-600: 245 88 74;
-    --c-boia-700: 255 112 98;
+    --c-boia-50: 30 5 5;
+    --c-boia-100: 44 8 8;
+    --c-boia-200: 102 22 18;
+    --c-boia-600: 214 68 58;
+    --c-boia-700: 230 84 74;
 
-    --c-posidonia-50: 32 13 5;
-    --c-posidonia-100: 46 19 8;
-    --c-posidonia-200: 98 46 20;
-    --c-posidonia-600: 204 114 54;
-    --c-posidonia-700: 222 132 68;
+    --c-posidonia-50: 24 4 4;
+    --c-posidonia-100: 36 7 7;
+    --c-posidonia-200: 84 18 16;
+    --c-posidonia-600: 168 48 40;
+    --c-posidonia-700: 196 62 52;
 }
 
 /* Fons artesanal segons tema */
 body {
     background-color: rgb(var(--c-carta-100));
     background-image:
-        radial-gradient(rgba(20, 85, 128, 0.055) 1px, transparent 0),
-        linear-gradient(180deg, rgba(252, 253, 254, 0.75) 0%, rgba(244, 247, 250, 1) 280px);
-    background-size: 24px 24px, 100% 100%;
+        radial-gradient(rgba(14, 114, 176, 0.065) 1px, transparent 0),
+        radial-gradient(circle at 12% 0%, rgba(32, 148, 210, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 88% 0%, rgba(20, 132, 94, 0.08) 0%, transparent 38%),
+        linear-gradient(180deg, rgba(240, 248, 254, 0.92) 0%, rgba(241, 247, 251, 1) 360px);
+    background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
 }
 
 html[data-theme="sol"] body {
@@ -188,40 +194,71 @@ html[data-theme="sol"] body {
 }
 
 html[data-theme="nit"] body {
-    background-color: #09131F;
+    background-color: #081220;
     background-image:
-        radial-gradient(rgba(130, 202, 255, 0.06) 1px, transparent 0),
-        linear-gradient(180deg, rgba(17, 30, 46, 0.65) 0%, rgba(9, 19, 31, 1) 280px);
-    background-size: 24px 24px, 100% 100%;
+        radial-gradient(rgba(82, 188, 250, 0.07) 1px, transparent 0),
+        radial-gradient(circle at 12% 0%, rgba(36, 142, 206, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 88% 0%, rgba(62, 208, 156, 0.10) 0%, transparent 40%),
+        linear-gradient(180deg, rgba(16, 31, 49, 0.72) 0%, rgba(8, 18, 32, 1) 340px);
+    background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
 }
 
+/* Mode Sonda: negre pur absolut, zero decoracions, zero gradients, zero ombres */
 html[data-theme="sonda"] body {
     background-color: #000000;
     background-image: none;
 }
 
-/* En mode Sonda eliminem qualsevol blanc pur per preservar la visió nocturna */
-html[data-theme="sonda"] .btn-primario,
-html[data-theme="sonda"] .chip-opcio.active,
-html[data-theme="sonda"] #brand-home-btn > span {
-    color: #F2B5AE;
+html[data-theme="sonda"] .ribbon-nautica {
+    display: none !important;
 }
 
-html[data-theme="sonda"] .btn-primario {
-    border: 1px solid #8A241E;
+html[data-theme="sonda"] .card-nautica,
+html[data-theme="sonda"] .kpi-mar,
+html[data-theme="sonda"] .kpi-llauto,
+html[data-theme="sonda"] .kpi-posidonia,
+html[data-theme="sonda"] .kpi-boia,
+html[data-theme="sonda"] .recap-hero,
+html[data-theme="sonda"] .recap-card-mar,
+html[data-theme="sonda"] .recap-card-llauto,
+html[data-theme="sonda"] .recap-card-posidonia,
+html[data-theme="sonda"] .recap-card-boia {
+    background: #080101 !important;
+    border-color: #3E0D0B !important;
+    border-top-width: 1px !important;
+    box-shadow: none !important;
+    color: #CE4036 !important;
+}
+
+html[data-theme="sonda"] .recap-hero * {
+    color: #CE4036 !important;
+}
+
+html[data-theme="sonda"] .btn-primario,
+html[data-theme="sonda"] .chip-opcio.active,
+html[data-theme="sonda"] #brand-home-btn > span,
+html[data-theme="sonda"] .nav-pill.active {
+    background: #420B09 !important;
+    border-color: #7A1E1A !important;
+    color: #E2827A !important;
+    box-shadow: none !important;
 }
 
 html[data-theme="sonda"] .toast-ok,
 html[data-theme="sonda"] .toast-info {
-    background-color: #2B0908;
-    border-color: #7A221D;
-    color: #F2B5AE;
+    background-color: #1F0504;
+    border-color: #6B1A16;
+    color: #E2827A;
 }
 
 html[data-theme="sonda"] .toast-error {
-    background-color: #4A0F0D;
-    border-color: #B8332B;
-    color: #FFC9C2;
+    background-color: #360807;
+    border-color: #9C2620;
+    color: #F2A098;
+}
+
+html[data-theme="sonda"] .foto-captura-img {
+    filter: brightness(0.42) contrast(1.2) sepia(1) hue-rotate(-52deg) saturate(4.2);
 }
 
 /* Adaptació nàutica de Leaflet als 4 modes visuals */
@@ -236,7 +273,7 @@ html[data-theme="nit"] .leaflet-tile-pane {
 }
 
 html[data-theme="sonda"] .leaflet-tile-pane {
-    filter: brightness(0.45) contrast(1.25) sepia(1) hue-rotate(-52deg) saturate(4.2);
+    filter: brightness(0.38) contrast(1.25) sepia(1) hue-rotate(-52deg) saturate(4.5);
 }
 
 .bitarec-pin {
@@ -256,9 +293,10 @@ html[data-theme="sonda"] .leaflet-tile-pane {
 }
 
 html[data-theme="sonda"] .bitarec-pin {
-    background-color: #621410;
-    color: #F2B5AE;
-    border-color: #E04C40;
+    background-color: #420B09;
+    color: #E2827A;
+    border-color: #B8332B;
+    box-shadow: none;
 }
 
 .bitarec-pin-temp {
@@ -305,13 +343,56 @@ html[data-theme="sol"] .nav-pill.active {
     animation: toastIn 0.2s ease-out forwards;
 }
 
-/* Cinta nàutica superior d'escriptori (més color sense enlluernar en mode Sonda) */
+/* Cinta nàutica superior mediterrània (oculta en mode Sonda) */
 .ribbon-nautica {
-    background: linear-gradient(90deg, rgb(var(--c-mar-600)) 0%, rgb(var(--c-mar-400)) 45%, rgb(var(--c-posidonia-600)) 75%, rgb(var(--c-llauto-500)) 100%);
+    background: linear-gradient(
+        90deg,
+        rgb(var(--c-mar-700)) 0%,
+        rgb(var(--c-mar-400)) 32%,
+        rgb(var(--c-posidonia-600)) 64%,
+        rgb(var(--c-llauto-500)) 85%,
+        rgb(var(--c-boia-600)) 100%
+    );
 }
 
-html[data-theme="sonda"] .ribbon-nautica {
-    background: linear-gradient(90deg, #4A0F0D 0%, #8A241E 50%, #4A0F0D 100%);
+/* Hero i targetes destacades del Recap de temporada */
+.recap-hero {
+    background: linear-gradient(
+        135deg,
+        rgb(var(--c-mar-700)) 0%,
+        rgb(var(--c-mar-500)) 52%,
+        rgb(var(--c-posidonia-600)) 100%
+    );
+    color: #FFFFFF;
+}
+
+html[data-theme="nit"] .recap-hero {
+    background: linear-gradient(
+        135deg,
+        rgba(14, 48, 78, 0.98) 0%,
+        rgba(24, 96, 148, 0.92) 55%,
+        rgba(18, 92, 70, 0.92) 100%
+    );
+}
+
+.recap-card-mar {
+    background: linear-gradient(145deg, rgba(var(--c-mar-50) / 0.95) 0%, rgba(var(--c-mar-100) / 0.55) 100%);
+    border-color: rgb(var(--c-mar-200));
+}
+
+.recap-card-llauto {
+    background: linear-gradient(145deg, rgba(var(--c-llauto-50) / 0.95) 0%, rgba(var(--c-llauto-100) / 0.6) 100%);
+    border-color: rgb(var(--c-llauto-200));
+}
+
+.recap-card-posidonia {
+    background: linear-gradient(145deg, rgba(var(--c-posidonia-50) / 0.95) 0%, rgba(var(--c-posidonia-100) / 0.6) 100%);
+    border-color: rgb(var(--c-posidonia-200));
+}
+
+.recap-card-boia {
+    background: linear-gradient(145deg, rgba(var(--c-boia-50) / 0.95) 0%, rgba(var(--c-boia-100) / 0.6) 100%);
+    border-color: rgb(var(--c-boia-200));
 }
 
 @layer components {
@@ -320,7 +401,7 @@ html[data-theme="sonda"] .ribbon-nautica {
     }
 
     .nav-pill.active {
-        @apply bg-mar-50 text-mar-700 font-semibold ring-1 ring-mar-200/80;
+        @apply bg-mar-100/80 text-mar-700 font-semibold ring-1 ring-mar-200;
     }
 
     .card-nautica {
@@ -328,35 +409,39 @@ html[data-theme="sonda"] .ribbon-nautica {
     }
 
     .card-accent-mar {
-        @apply lg:border-t-[3px] lg:border-t-mar-500;
+        @apply border-t-[3px] border-t-mar-500;
     }
 
     .card-accent-llauto {
-        @apply lg:border-t-[3px] lg:border-t-llauto-500;
+        @apply border-t-[3px] border-t-llauto-500;
     }
 
     .card-accent-posidonia {
-        @apply lg:border-t-[3px] lg:border-t-posidonia-600;
+        @apply border-t-[3px] border-t-posidonia-600;
     }
 
     .card-accent-boia {
-        @apply lg:border-t-[3px] lg:border-t-boia-600;
+        @apply border-t-[3px] border-t-boia-600;
     }
 
     .kpi-mar {
-        @apply bg-mar-50/75 border-mar-200/90;
+        background: linear-gradient(155deg, rgba(var(--c-mar-50) / 0.95) 0%, rgba(var(--c-mar-100) / 0.55) 100%);
+        @apply border-mar-200;
     }
 
     .kpi-llauto {
-        @apply bg-llauto-50/75 border-llauto-200/90;
+        background: linear-gradient(155deg, rgba(var(--c-llauto-50) / 0.95) 0%, rgba(var(--c-llauto-100) / 0.58) 100%);
+        @apply border-llauto-200;
     }
 
     .kpi-posidonia {
-        @apply bg-posidonia-50/75 border-posidonia-200/90;
+        background: linear-gradient(155deg, rgba(var(--c-posidonia-50) / 0.95) 0%, rgba(var(--c-posidonia-100) / 0.58) 100%);
+        @apply border-posidonia-200;
     }
 
     .kpi-boia {
-        @apply bg-boia-50/75 border-boia-200/90;
+        background: linear-gradient(155deg, rgba(var(--c-boia-50) / 0.95) 0%, rgba(var(--c-boia-100) / 0.58) 100%);
+        @apply border-boia-200;
     }
 
     .card-titol {
@@ -392,20 +477,20 @@ html[data-theme="sonda"] .ribbon-nautica {
     }
 
     .toast-ok {
-        background-color: #1A5943;
-        border-color: #247357;
+        background-color: #14845E;
+        border-color: #0D6246;
         color: #FFFFFF;
     }
 
     .toast-error {
-        background-color: #943729;
-        border-color: #B84A39;
+        background-color: #CC4432;
+        border-color: #9E2C1E;
         color: #FFFFFF;
     }
 
     .toast-info {
-        background-color: #0F2235;
-        border-color: #27425B;
+        background-color: #0B568C;
+        border-color: #083C66;
         color: #FFFFFF;
     }
 }

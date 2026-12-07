@@ -1,6 +1,6 @@
 # Roadmap i llista de TODO — BitaRec
 
-Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.4.2**).
+Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer evolucionar BitaRec a la branca `dev` (versió estable actual a `main`: **v1.5**).
 
 ---
 
@@ -32,11 +32,11 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 ### Captures i historial
 - [x] **Filtres avançats a la Bitàcora:** filtres per punt de sonda, esquer i espècie a tots els dispositius + direcció de vent i rang de dates (*Des de / Fins a*) a la vista d'escriptori.
 - [x] **Multiselecció a Talla i Columna d'aigua:** migració automàtica `005_multiselect_talla_altura` (`SET` a MariaDB), botons tàctils multiselecció a *Captura* (amb mínim 1 opció activa), suport a *Bitàcora* (targetes, taula i CSV), mode edició, cua offline i recompte precís a *Stats* (`FIND_IN_SET`).
-- [ ] **Camps extra de tirada:** valorar afegir `peso_total_kg`, tècnica/modalitat (`Fondeig`, `Deriva`, `Jigging`, `Curricà`, `Calamar`) i càlcul automàtic de **fase lunar** segons la data.
+- [x] **Camps extra de tirada (Modalitat, Pes i Fase lunar):** migració `006_tiradas_modalidad_foto` amb `modalidad` (*Fondeig*, *Deriva*, *Jigging*, *Curricà*, *Calamar*, *Spinning*), `peso_total_kg` a *Captura*/*Bitàcora*/*CSV*/*Stats*, i càlcul astronòmic automàtic de **fase lunar** segons la data (visible en directe a *Captura*, *Bitàcora*, *CSV* i *Stats*).
 
 ### Estadístiques, patrons i Recap
 - [x] **Estadístiques i resum intel·ligent per punt:** endpoints `GET /api/estadistiques` i `GET /api/estadistiques/punt/:id`, pestanya *Stats* amb KPIs, millors punts (clicables cap a *Bitàcora*), espècies, rendiment d'esquers naturals vs artificials, franges horàries, columna, talles i condicions + mini-resum històric automàtic en seleccionar un punt a *Captura*.
-- [ ] **Recap de temporada / anual (estil *Wrapped* mariner):** resum visual interactiu per any o temporada amb total de sortides i tirades, punt estrella, espècie reina, esquer guanyador, millor mes/condicions i targetes destacades llestes per revisar o compartir.
+- [x] **Recap de temporada / anual (estil *Wrapped* mariner):** endpoint `GET /api/estadistiques/recap` i pestanya *Recap temporada* dins *Stats* amb selector d'any, bàner hero, 8 targetes destacades (*Punt estrella*, *Espècie reina*, *Esquer guanyador*, *Dia rècord*, *Millor lluna*, *Modalitat reina*, *Millor mes*, *Franja daurada*) i galeria de fotos de la temporada.
 
 ### Experiència d'escriptori
 - [x] **Layout panoràmic per a escriptori (`lg:` / `xl:`):** interfície a amplada completa de monitor (`lg:max-w-none`) amb cinta superior nàutica, accents de color per targeta (`mar`, `llautó`, `posidònia`, `boia`) i funcions exclusives d'escriptori sense tocar el mòbil: formulari en 2 columnes + barra lateral d'últimes 5 tirades (*Copiar condicions* / *Editar*) + **Gestor de catàlegs** (*Esquers* i *Espècies*) a *Captura*; filtres laterals de vent/dates, selector **Targetes / Taula** (fins a 3 columnes) i **Exportar CSV** a *Bitàcora*; mapa panoràmic (`620–700px`) + llista/formulari al costat a *Punts*; i graella KPI/3 columnes de colors a *Stats*.
@@ -47,11 +47,11 @@ Full de ruta organitzat per **prioritat** i **tipus de funcionalitat** per fer e
 ## P3 — Millores futures, UX i qualitat
 
 ### Multimèdia i còpies de seguretat
-- [ ] **Fotos de captures:** permetre adjuntar fotos a una tirada guardades en un volum local (ignorat per Git), amb compressió lleugera per a mòbil.
+- [x] **Fotos de captures:** pujada amb compressió automàtica client-side (`<canvas>` JPEG a ~150 KB), emmagatzematge en volum local `./volums/fotos` (ignorat per Git), endpoints `POST/GET/DELETE /api/fotos` amb neteja automàtica en eliminar tirades, i visor *Lightbox* des de *Bitàcora* i *Recap*.
 - [x] **Restauració de còpies des de la UI:** modal «Còpia de seguretat» (descarregar `.json` + restaurar), endpoint `POST /api/backup/restore` amb validació prèvia (`?dry_run=1`), previsualització de comptadors i transacció SQL atòmica amb protecció de claus foranes.
 
 ### Experiència d'usuari
-- [x] **Modes visuals a bord (Dia / Ple sol / Nit / Sonda):** selector persistent al capçal (`localStorage` + variables CSS) per alternar entre carta nàutica clara (*Dia*), alta visibilitat blanc/negre amb vores reforçades (*Ple sol*), mode fosc marí suau (*Nit*) i visió nocturna vermella sobre negre OLED (*Sonda*, com un plotter nàutic).
+- [x] **Modes visuals a bord (Dia / Ple sol / Nit / Sonda):** paleta mediterrània enriquida amb més color i degradats suaus a *Dia*, *Ple sol* i *Nit*, mantenint el mode **Sonda** ultrabàsic i estrictament nocturn (negre OLED `#000`, vermell monocrom tènue, cinta decorativa oculta, zero degradats/ombres i filtre nocturn vermell a fotos i mapes).
 
 ### Tècnic i qualitat
 - [x] **Proves automatitzades de l'API:** suite de tests (`node:test` a `backend/tests/api.test.js`, script `npm test`) que valida salut, CRUD, multiselecció, integritat de claus foranes (`409`) i `dry_run` de restauració sense tocar dades reals.
