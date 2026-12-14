@@ -7,7 +7,7 @@ Full de ruta reorganitzat per **prioritats** a la branca `dev` (versió estable 
 ## P1 — Prioritat alta (propera `v1.6`, màxim valor a casa i a bord)
 
 - [ ] **Inventari d'equip i muntatges (*Armari de pesca*):** gestió a l'Estació de Terra de canyes, rodets, línies/trenats (diàmetre i data de canvi), jigs, potaeres, ploms, hams i aparells (*Volantí 3 hams*, *Jig 60g*, etc.), amb estats de manteniment (*A punt*, *Revisar*, *Estoc baix*) i vincle opcional a cada tirada per analitzar quin equip rendeix millor a *Stats*.
-- [ ] **Previsió marina a 3–5 dies (Estació de Terra):** widget a `Inici` (Open-Meteo Marine + Weather) amb vent, ratxes, altura/període d'onatge, temperatura de l'aigua i fase lunar per planificar la propera sortida.
+- [ ] **Previsió marina a 3–5 dies via ADVChecker (Estació de Terra):** integrar BitaRec amb el servei local **ADVChecker** mitjançant variables d'entorn opcionals (`ADVCHECKER_URL`, `ADVCHECKER_PUBLIC_URL`), proxy al backend (`GET /api/meteo/previsio`), widget a `Inici` amb el semàfor/puntuació de pesca en barca (vent, ratxes, onatge, temperatura de l'aigua i fase lunar), botó «Obrir a ADVChecker» (i accés des de cada marca al mapa de *Punts*), amb *fallback* automàtic a Open-Meteo si ADVChecker no està configurat o està aturat.
 - [ ] **Temperatura de l'aigua i pressió atmosfèrica (`hPa`):** afegir `temp_aigua_c` i `pressio_hpa` autocompletats des d'Open-Meteo al botó «Omplir meteo» per detectar patrons d'activitat segons canvis de pressió i temperatura.
 
 ---
